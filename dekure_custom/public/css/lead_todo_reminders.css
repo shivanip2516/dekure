@@ -1,0 +1,196 @@
+.dekure-lead-todo-dialog .modal-dialog {
+	width: min(720px, calc(100vw - 2rem));
+	max-width: 720px;
+}
+
+.dekure-lead-todo-dialog .modal-content {
+	background: var(--card-bg, var(--bg-color, #ffffff));
+	color: var(--text-color, #1f2937) !important;
+	opacity: 1;
+}
+
+.dekure-lead-todo-dialog .modal-header {
+	align-items: center;
+	border-bottom: 1px solid var(--border-color);
+}
+
+.dekure-lead-todo-dialog .modal-body {
+	padding: 1rem;
+	color: var(--text-color, #1f2937) !important;
+	opacity: 1;
+}
+
+.dekure-lead-todo-dialog .modal-footer {
+	border-top: 1px solid var(--border-color);
+}
+
+.dekure-lead-todo-dialog .modal-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-weight: 600;
+}
+
+.dekure-lead-todo-title-icon {
+	display: inline-flex;
+	color: var(--orange-600, #c2410c) !important;
+	opacity: 1;
+}
+
+.dekure-lead-todo-title-icon svg,
+.dekure-lead-todo-card-footer svg {
+	color: currentColor !important;
+	stroke: currentColor !important;
+	opacity: 1 !important;
+}
+
+.dekure-lead-todo-title-count {
+	display: inline-flex;
+	min-width: 1.5rem;
+	height: 1.5rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: 999px;
+	background: var(--blue-500, var(--blue-color));
+	color: #fff;
+	font-size: 0.75rem;
+}
+
+.dekure-lead-todo-list {
+	display: flex;
+	max-height: min(65vh, 600px);
+	flex-direction: column;
+	gap: 0.5rem;
+	overflow-y: auto;
+	padding: 0.125rem 0.25rem 0.125rem 0;
+}
+
+.dekure-lead-todo-card {
+	border: 1px solid var(--border-color, #d1d5db);
+	border-radius: var(--border-radius-md, 0.5rem);
+	background: var(--card-bg, var(--bg-color, #ffffff));
+	color: var(--text-color, #1f2937) !important;
+	padding: 0.75rem;
+	box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 8%));
+	opacity: 1;
+}
+
+.dekure-lead-todo-card-header,
+.dekure-lead-todo-card-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.dekure-lead-todo-lead-name {
+	color: var(--text-color, #1f2937) !important;
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.35;
+	word-break: break-word;
+	opacity: 1 !important;
+}
+
+.dekure-lead-todo-task-name {
+	margin-top: 0.125rem;
+	color: var(--text-muted, #4b5563) !important;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	line-height: 1.35;
+	word-break: break-word;
+	opacity: 1 !important;
+}
+
+.dekure-lead-todo-card-footer {
+	justify-content: flex-start;
+	color: var(--text-muted, #4b5563) !important;
+	font-size: 0.75rem;
+	margin-top: 0.5rem;
+	opacity: 1 !important;
+}
+
+.dekure-lead-todo-card-footer > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--text-muted, #4b5563) !important;
+	opacity: 1 !important;
+}
+
+.dekure-lead-todo-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	border-radius: 999px;
+	padding: 0.25rem 0.5rem;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.dekure-lead-todo-badge-today {
+	background: var(--orange-100, #fff3cd) !important;
+	color: var(--orange-700, #8a5a00) !important;
+}
+
+.dekure-lead-todo-badge-overdue {
+	background: var(--red-100, #fce8e6) !important;
+	color: var(--red-700, #b42318) !important;
+}
+
+/* Keep the compact popup readable when Frappe switches to its dark theme. */
+[data-theme="dark"] .dekure-lead-todo-dialog .modal-content,
+.dark .dekure-lead-todo-dialog .modal-content,
+[data-theme="dark"] .dekure-lead-todo-dialog .modal-body,
+.dark .dekure-lead-todo-dialog .modal-body,
+[data-theme="dark"] .dekure-lead-todo-dialog .dekure-lead-todo-card,
+.dark .dekure-lead-todo-dialog .dekure-lead-todo-card {
+	color: var(--text-color, #f3f4f6) !important;
+}
+
+[data-theme="dark"] .dekure-lead-todo-dialog .dekure-lead-todo-lead-name,
+.dark .dekure-lead-todo-dialog .dekure-lead-todo-lead-name {
+	color: var(--text-color, #f3f4f6) !important;
+}
+
+[data-theme="dark"] .dekure-lead-todo-dialog .dekure-lead-todo-task-name,
+.dark .dekure-lead-todo-dialog .dekure-lead-todo-task-name,
+[data-theme="dark"] .dekure-lead-todo-dialog .dekure-lead-todo-card-footer,
+.dark .dekure-lead-todo-dialog .dekure-lead-todo-card-footer,
+[data-theme="dark"] .dekure-lead-todo-dialog .dekure-lead-todo-card-footer > span,
+.dark .dekure-lead-todo-dialog .dekure-lead-todo-card-footer > span {
+	color: var(--text-muted, #d1d5db) !important;
+}
+
+[data-theme="dark"] .dekure-lead-todo-dialog .dekure-lead-todo-badge-today,
+.dark .dekure-lead-todo-dialog .dekure-lead-todo-badge-today {
+	background: #5a4300 !important;
+	color: #ffdb75 !important;
+}
+
+[data-theme="dark"] .dekure-lead-todo-dialog .dekure-lead-todo-badge-overdue,
+.dark .dekure-lead-todo-dialog .dekure-lead-todo-badge-overdue {
+	background: #5b1f24 !important;
+	color: #ffb4ab !important;
+}
+
+.dekure-lead-todo-card-footer .dekure-open-lead {
+	margin-left: auto;
+}
+
+@media (max-width: 480px) {
+	.dekure-lead-todo-dialog .modal-dialog {
+		width: calc(100vw - 1rem);
+		margin: 0.5rem auto;
+	}
+
+	.dekure-lead-todo-card-header {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+
+	.dekure-lead-todo-card-footer .dekure-open-lead {
+		width: 100%;
+	}
+}
