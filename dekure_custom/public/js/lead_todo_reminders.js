@@ -1,7 +1,14 @@
 $(document).on("app_ready", () => {
 	const POLL_INTERVAL_MS = 60 * 1000;
+	const REMINDER_INTERVAL_MS = 180 * 60 * 1000;
 	let reminders = [];
 	let dialog;
+	let nextReminderTimer;
+
+	const scheduleNextReminder = () => {
+		window.clearTimeout(nextReminderTimer);
+		nextReminderTimer = window.setTimeout(checkForReminder, REMINDER_INTERVAL_MS);
+	};
 
 	const showReminder = (newReminders) => {
 		reminders = newReminders;
@@ -81,6 +88,11 @@ $(document).on("app_ready", () => {
 
 		refresh();
 		if (!dialog.$wrapper.is(":visible")) dialog.show();
+		scheduleNextReminder();
+		frappe.call({
+			method: "dekure_custom.lead_todo_reminders.record_lead_todo_reminder_displayed",
+			type: "POST",
+		});
 	};
 
 	const checkForReminder = () => {

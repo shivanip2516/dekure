@@ -168,9 +168,9 @@ after_migrate = "dekure_custom.overrides.lead.ensure_prospect_status_option"
 # app_include_js = "/assets/dekure_custom/js/dekure_custom.js"
 app_include_js = [
     "/assets/dekure_custom/js/expense_claim_notifications.js",
-    "/assets/dekure_custom/js/lead_todo_reminders.js?v=20261202-3",
+    "/assets/dekure_custom/js/lead_todo_reminders.js?v=20261202-4",
 ]
-app_include_css = ["/assets/dekure_custom/css/lead_todo_reminders.css?v=20261202-3"]
+app_include_css = ["/assets/dekure_custom/css/lead_todo_reminders.css?v=20261202-4"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/dekure_custom/css/dekure_custom.css"

@@ -7,11 +7,41 @@ REMINDER_LAST_DISPLAYED_FIELD = "custom_lead_todo_reminder_last_displayed"
 REMINDER_INTERVAL_MINUTES = 180
 
 
+def _reminder_schema_available():
+    """Verify reminder fields are both in User metadata and in tabUser."""
+    required_fields = (REMINDER_DATE_FIELD, REMINDER_LAST_DISPLAYED_FIELD)
+    try:
+        meta = frappe.get_meta("User", cached=False)
+        missing_metadata = [field for field in required_fields if not meta.get_field(field)]
+        missing_columns = [field for field in required_fields if not frappe.db.has_column("User", field)]
+    except Exception:
+        # Connection and other unexpected database errors must remain visible.
+        frappe.log_error(
+            frappe.get_traceback(),
+            "Lead reminder schema check failed",
+        )
+        raise
+
+    if missing_metadata or missing_columns:
+        frappe.log_error(
+            "Lead reminder schema is incomplete. "
+            f"Missing User metadata fields: {', '.join(missing_metadata) or 'none'}. "
+            f"Missing tabUser columns: {', '.join(missing_columns) or 'none'}. "
+            "Run the dekure_custom migration to synchronize the Custom Field fixture.",
+            "Lead reminder schema missing",
+        )
+        return False
+
+    return True
+
+
 @frappe.whitelist()
 def get_due_lead_todo_reminders():
     """Return pending Lead ToDos when the rolling reminder interval has elapsed."""
     user = frappe.session.user
     if user == "Guest":
+        return []
+    if not _reminder_schema_available():
         return []
 
     today = getdate(nowdate())
@@ -70,8 +100,9 @@ def get_due_lead_todo_reminders():
     if not reminders:
         return []
 
-    # Claim the display interval atomically so simultaneous browser tabs cannot
-    # both receive the same reminder before either request commits.
+    # Claim the interval atomically so simultaneous browser tabs cannot both
+    # receive the same reminder. The client records the actual display time
+    # immediately after showing the dialog.
     frappe.db.sql(
         """
         UPDATE `tabUser`
@@ -92,3 +123,24 @@ def get_due_lead_todo_reminders():
         return []
 
     return reminders
+
+
+@frappe.whitelist()
+def record_lead_todo_reminder_displayed():
+    """Persist the timestamp after the reminder dialog has been displayed."""
+    user = frappe.session.user
+    if user == "Guest":
+        return False
+    if not _reminder_schema_available():
+        return False
+
+    frappe.db.set_value(
+        "User",
+        user,
+        {
+            REMINDER_LAST_DISPLAYED_FIELD: now_datetime(),
+            REMINDER_DATE_FIELD: getdate(nowdate()),
+        },
+        update_modified=False,
+    )
+    return True
