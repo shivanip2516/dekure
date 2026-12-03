@@ -12,6 +12,7 @@ $(document).on("app_ready", () => {
 
 	const showReminder = (newReminders) => {
 		reminders = newReminders;
+		const claimToken = newReminders[0]?.claim_token;
 
 			const formatDueDate = (date) => {
 				if (!date) return "";
@@ -88,11 +89,24 @@ $(document).on("app_ready", () => {
 
 		refresh();
 		if (!dialog.$wrapper.is(":visible")) dialog.show();
-		scheduleNextReminder();
-		frappe.call({
-			method: "dekure_custom.lead_todo_reminders.record_lead_todo_reminder_displayed",
-			type: "POST",
-		});
+		if (!claimToken) return;
+
+		const acknowledgeDisplay = () => {
+			frappe.call({
+				method: "dekure_custom.lead_todo_reminders.record_lead_todo_reminder_displayed",
+				type: "POST",
+				args: { claim_token: claimToken },
+				callback: (response) => {
+					if (response.message) {
+						scheduleNextReminder();
+					} else {
+						window.setTimeout(acknowledgeDisplay, 5000);
+					}
+				},
+			});
+		};
+
+		acknowledgeDisplay();
 	};
 
 	const checkForReminder = () => {

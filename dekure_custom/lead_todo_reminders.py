@@ -1,15 +1,25 @@
 import frappe
+from uuid import uuid4
+
 from frappe.utils import add_to_date, get_datetime, getdate, now_datetime, nowdate
 
 
 REMINDER_DATE_FIELD = "custom_lead_todo_reminder_date"
 REMINDER_LAST_DISPLAYED_FIELD = "custom_lead_todo_reminder_last_displayed"
+REMINDER_CLAIM_TOKEN_FIELD = "custom_lead_todo_reminder_claim_token"
+REMINDER_CLAIM_EXPIRES_FIELD = "custom_lead_todo_reminder_claim_expires"
 REMINDER_INTERVAL_MINUTES = 180
+REMINDER_CLAIM_MINUTES = 2
 
 
 def _reminder_schema_available():
     """Verify reminder fields are both in User metadata and in tabUser."""
-    required_fields = (REMINDER_DATE_FIELD, REMINDER_LAST_DISPLAYED_FIELD)
+    required_fields = (
+        REMINDER_DATE_FIELD,
+        REMINDER_LAST_DISPLAYED_FIELD,
+        REMINDER_CLAIM_TOKEN_FIELD,
+        REMINDER_CLAIM_EXPIRES_FIELD,
+    )
     try:
         meta = frappe.get_meta("User", cached=False)
         missing_metadata = [field for field in required_fields if not meta.get_field(field)]
@@ -100,47 +110,57 @@ def get_due_lead_todo_reminders():
     if not reminders:
         return []
 
-    # Claim the interval atomically so simultaneous browser tabs cannot both
-    # receive the same reminder. The client records the actual display time
-    # immediately after showing the dialog.
+    claim_token = str(uuid4())
+    claim_expires = add_to_date(current_time, minutes=REMINDER_CLAIM_MINUTES)
+
+    # Reserve the response briefly so simultaneous browser tabs cannot both
+    # receive it. This is not the display timestamp; the client acknowledges
+    # the popup after it has actually been shown.
     frappe.db.sql(
         """
         UPDATE `tabUser`
-        SET `custom_lead_todo_reminder_last_displayed` = %s,
-            `custom_lead_todo_reminder_date` = %s
+        SET `custom_lead_todo_reminder_claim_token` = %s,
+            `custom_lead_todo_reminder_claim_expires` = %s
         WHERE `name` = %s
           AND (
-              `custom_lead_todo_reminder_last_displayed` IS NULL
-              OR `custom_lead_todo_reminder_last_displayed` <= %s
-              OR `custom_lead_todo_reminder_date` IS NULL
-              OR `custom_lead_todo_reminder_date` <> %s
+              `custom_lead_todo_reminder_claim_expires` IS NULL
+              OR `custom_lead_todo_reminder_claim_expires` <= %s
           )
         """,
-        (current_time, today, user, threshold, today),
+        (claim_token, claim_expires, user, current_time),
     )
     claimed = frappe.db.sql("SELECT ROW_COUNT()", as_dict=False)[0][0]
     if claimed != 1:
         return []
 
+    for reminder in reminders:
+        reminder["claim_token"] = claim_token
+
     return reminders
 
 
 @frappe.whitelist()
-def record_lead_todo_reminder_displayed():
-    """Persist the timestamp after the reminder dialog has been displayed."""
+def record_lead_todo_reminder_displayed(claim_token=None):
+    """Persist the timestamp only after a valid claimed dialog is displayed."""
     user = frappe.session.user
-    if user == "Guest":
+    if user == "Guest" or not claim_token:
         return False
     if not _reminder_schema_available():
         return False
 
-    frappe.db.set_value(
-        "User",
-        user,
-        {
-            REMINDER_LAST_DISPLAYED_FIELD: now_datetime(),
-            REMINDER_DATE_FIELD: getdate(nowdate()),
-        },
-        update_modified=False,
+    current_time = now_datetime()
+    today = getdate(nowdate())
+    frappe.db.sql(
+        """
+        UPDATE `tabUser`
+        SET `custom_lead_todo_reminder_last_displayed` = %s,
+            `custom_lead_todo_reminder_date` = %s,
+            `custom_lead_todo_reminder_claim_token` = NULL,
+            `custom_lead_todo_reminder_claim_expires` = NULL
+        WHERE `name` = %s
+          AND `custom_lead_todo_reminder_claim_token` = %s
+          AND `custom_lead_todo_reminder_claim_expires` > %s
+        """,
+        (current_time, today, user, claim_token, current_time),
     )
-    return True
+    return frappe.db.sql("SELECT ROW_COUNT()", as_dict=False)[0][0] == 1

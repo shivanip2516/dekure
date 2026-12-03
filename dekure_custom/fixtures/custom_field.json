@@ -366,5 +366,29 @@
         "read_only": 1,
         "no_copy": 1,
         "module": "Dekure Custom"
+    },
+    {
+        "doctype": "Custom Field",
+        "name": "User-custom_lead_todo_reminder_claim_token",
+        "dt": "User",
+        "fieldname": "custom_lead_todo_reminder_claim_token",
+        "fieldtype": "Data",
+        "label": "Lead ToDo Reminder Claim Token",
+        "hidden": 1,
+        "read_only": 1,
+        "no_copy": 1,
+        "module": "Dekure Custom"
+    },
+    {
+        "doctype": "Custom Field",
+        "name": "User-custom_lead_todo_reminder_claim_expires",
+        "dt": "User",
+        "fieldname": "custom_lead_todo_reminder_claim_expires",
+        "fieldtype": "Datetime",
+        "label": "Lead ToDo Reminder Claim Expires",
+        "hidden": 1,
+        "read_only": 1,
+        "no_copy": 1,
+        "module": "Dekure Custom"
     }
 ]
