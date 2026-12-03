@@ -69,6 +69,7 @@ doc_events = {
         "before_submit": "dekure_custom.comp_off.prevent_pwa_employee_comp_off_submission",
     },
     "Leave Application": {
+        "validate": "dekure_custom.api.validate_leave_application_overlap",
         "before_submit": "dekure_custom.pwa_submission.prevent_employee_pwa_submission",
     },
     "Employee Advance": {

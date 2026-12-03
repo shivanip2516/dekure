@@ -50,13 +50,29 @@ def _create_pwa_draft_attendance(checkin):
 	attendance = _get_existing_attendance(checkin.employee, attendance_date, checkin.shift)
 	if attendance:
 		logs = _get_shift_occurrence_logs(checkin, attendance.name)
-		_validate_pwa_draft(attendance, logs)
-		from dekure_custom.api import _validate_attendance_can_be_overridden
+		from dekure_custom.api import (
+			_is_approved_half_day_leave_attendance,
+			_validate_attendance_can_be_overridden,
+		)
 
-		_validate_attendance_can_be_overridden(attendance, logs)
+		approved_half_day_leave = _is_approved_half_day_leave_attendance(attendance)
+		if approved_half_day_leave:
+			_validate_attendance_can_be_overridden(
+				attendance, logs, allow_approved_half_day_leave=True
+			)
+			frappe.db.set_value(
+				"Attendance",
+				attendance.name,
+				{"in_time": checkin.time, "out_time": None, "working_hours": 0},
+				update_modified=True,
+			)
+		else:
+			_validate_pwa_draft(attendance, logs)
+			_validate_attendance_can_be_overridden(attendance, logs)
 		# An additional IN belongs to the same draft; retain its original IN.
-		attendance.out_time = None
-		attendance.save(ignore_permissions=True)
+		if not approved_half_day_leave:
+			attendance.out_time = None
+			attendance.save(ignore_permissions=True)
 		_link_logs([checkin], attendance.name)
 	else:
 		attendance = frappe.new_doc("Attendance")
@@ -122,7 +138,11 @@ def _process_pwa_checkout_attendance(checkin_name):
 	checkin.reload()
 
 	if checkin.attendance and frappe.db.get_value("Attendance", checkin.attendance, "docstatus") == 1:
-		return _result(PROCESSING_COMPLETED, attendance=checkin.attendance)
+		from dekure_custom.api import _is_approved_half_day_leave_attendance
+
+		attendance = frappe.get_doc("Attendance", checkin.attendance)
+		if not _is_approved_half_day_leave_attendance(attendance):
+			return _result(PROCESSING_COMPLETED, attendance=checkin.attendance)
 	if cint(checkin.offshift) or not checkin.shift or not checkin.shift_start or not checkin.shift_actual_end:
 		return _result(
 			PROCESSING_NOT_APPLICABLE, _("The check-out is not linked to a valid shift occurrence.")
@@ -263,7 +283,9 @@ def _reconcile_early_attendance(checkin, shift, existing_attendance, shift_close
 		_validate_attendance_can_be_overridden,
 	)
 
-	_validate_attendance_can_be_overridden(existing_attendance, logs)
+	_validate_attendance_can_be_overridden(
+		existing_attendance, logs, allow_approved_half_day_leave=True
+	)
 	attendance_date = getdate(checkin.shift_start)
 	attendance_values = _calculate_attendance_from_shift_logs(shift, logs, attendance_date, checkin.employee)
 	if not shift_closed and not _has_valid_in_out_pair(attendance_values):
@@ -281,7 +303,10 @@ def _reconcile_early_attendance(checkin, shift, existing_attendance, shift_close
 
 
 def _validate_pwa_draft(attendance, logs):
-	if (attendance.docstatus != 0 or attendance.get("attendance_request")
+	from dekure_custom.api import _is_approved_half_day_leave_attendance
+
+	if ((attendance.docstatus != 0 and not _is_approved_half_day_leave_attendance(attendance))
+		or attendance.get("attendance_request")
 		or any(log.get("skip_auto_attendance") for log in logs)
 		or not _is_pwa_owned_attendance(attendance.name, logs)):
 		frappe.throw(_("Attendance {0} is finalized or protected and was left unchanged. An authorized user must review the punch.").format(attendance.name))
@@ -299,6 +324,26 @@ def _is_pwa_owned_attendance(attendance, logs):
 
 def _update_draft_attendance(attendance, logs, attendance_values, finalize):
 	status, attendance_date, working_hours, late_entry, early_exit, in_time, out_time = attendance_values
+	from dekure_custom.api import _is_approved_half_day_leave_attendance
+
+	if finalize and attendance.docstatus == 1 and _is_approved_half_day_leave_attendance(attendance):
+		frappe.db.set_value(
+			"Attendance",
+			attendance.name,
+			{
+				"status": status,
+				"working_hours": working_hours,
+				"late_entry": late_entry,
+				"early_exit": early_exit,
+				"in_time": in_time,
+				"out_time": out_time,
+				"shift": logs[0].shift,
+			},
+			update_modified=True,
+		)
+		_link_logs(logs, attendance.name)
+		return
+
 	attendance.update(
 		{
 			"status": status if finalize else "Present",

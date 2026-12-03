@@ -58,6 +58,11 @@ def apply_auto_half_day_adjustment(attendance):
 		_link_adjustment(attendance, existing)
 		return existing
 
+	if active_leave := get_active_leave_application(
+		attendance.employee, attendance.attendance_date
+	):
+		return active_leave
+
 	if attendance.leave_application:
 		frappe.throw(
 			_("Attendance {0} is already linked to Leave Application {1}.").format(
@@ -109,6 +114,46 @@ def apply_auto_half_day_adjustment(attendance):
 		),
 	)
 	return leave
+
+
+def get_approved_leave_application(employee, attendance_date):
+	"""Return any submitted approved leave covering the attendance date."""
+	applications = frappe.get_all(
+		"Leave Application",
+		filters={
+			"employee": employee,
+			"docstatus": 1,
+			"status": "Approved",
+			"from_date": ("<=", attendance_date),
+			"to_date": (">=", attendance_date),
+		},
+		fields=["name"],
+		order_by="creation asc",
+		limit_page_length=1,
+	)
+	return frappe.get_doc("Leave Application", applications[0].name) if applications else None
+
+
+def get_active_leave_application(employee, attendance_date, exclude=None):
+	"""Return any non-rejected, non-cancelled leave covering the attendance date."""
+	filters = {
+		"employee": employee,
+		"docstatus": ["in", [0, 1]],
+		"status": ["not in", ["Rejected", "Cancelled"]],
+		"from_date": ("<=", attendance_date),
+		"to_date": (">=", attendance_date),
+	}
+	if exclude:
+		filters["name"] = ["!=", exclude]
+
+	applications = frappe.get_all(
+		"Leave Application",
+		filters=filters,
+		fields=["name"],
+		order_by="creation asc",
+		limit_page_length=1,
+	)
+	return frappe.get_doc("Leave Application", applications[0].name) if applications else None
 
 
 def get_active_auto_adjustment(attendance_name, for_update=False):

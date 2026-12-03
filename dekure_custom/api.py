@@ -10,6 +10,7 @@ from frappe.utils import (
     add_days,
     cint,
     flt,
+    formatdate,
     get_datetime,
     get_time,
     get_url,
@@ -36,6 +37,27 @@ VISIT_MAX_PAGE_LENGTH = 100
 PWA_EXPENSE_DATE_WINDOW_DAYS = 3
 PWA_EXPENSE_ATTACHMENT_FIELD = "custom_attachment"
 PWA_EXPENSE_MARKER_FIELD = "custom_pwa_expense_claim"
+
+
+def validate_leave_application_overlap(doc, method=None):
+    if not doc.employee or not doc.from_date or not doc.to_date:
+        return
+
+    attendance_date = getdate(doc.from_date)
+    end_date = getdate(doc.to_date)
+    while attendance_date <= end_date:
+        from dekure_custom.auto_half_day_leave import get_active_leave_application
+
+        existing = get_active_leave_application(
+            doc.employee, attendance_date, exclude=doc.name
+        )
+        if existing:
+            frappe.throw(
+                _(
+                    "A Leave Application {0} already exists for {1}. Please review the existing application before creating a new request."
+                ).format(existing.name, formatdate(attendance_date))
+            )
+        attendance_date = add_days(attendance_date, 1)
 
 
 @frappe.whitelist()
@@ -617,8 +639,22 @@ def _reconcile_regularized_attendance(checkin):
     attendance_values = _calculate_attendance_from_shift_logs(shift, logs, attendance_date, checkin.employee)
 
     if existing_attendance:
-        _validate_attendance_can_be_overridden(existing_attendance, logs)
-        _override_existing_attendance(existing_attendance, logs, attendance_values)
+        from dekure_custom.auto_half_day_leave import get_approved_leave_application
+
+        has_approved_leave = bool(
+            get_approved_leave_application(existing_attendance.employee, attendance_date)
+        )
+        _validate_attendance_can_be_overridden(
+            existing_attendance,
+            logs,
+            allow_approved_leave_evidence_update=has_approved_leave,
+        )
+        _override_existing_attendance(
+            existing_attendance,
+            logs,
+            attendance_values,
+            preserve_leave_status=has_approved_leave,
+        )
         return
 
     from hrms.hr.doctype.employee_checkin.employee_checkin import mark_attendance_and_link_log
@@ -699,7 +735,12 @@ def _get_regularization_shift_logs(checkin, existing_attendance=None):
     )
 
 
-def _validate_attendance_can_be_overridden(attendance, logs):
+def _validate_attendance_can_be_overridden(
+    attendance,
+    logs,
+    allow_approved_half_day_leave=False,
+    allow_approved_leave_evidence_update=False,
+):
     if _is_approved_attendance_request_correction(attendance):
         frappe.throw(
             _("Attendance {0} is protected by an approved Attendance Request and was not changed.").format(
@@ -714,8 +755,23 @@ def _validate_attendance_can_be_overridden(attendance, logs):
     )
 
     auto_adjustment = get_active_auto_adjustment(attendance.name, for_update=True)
-    if attendance.status == "On Leave" or (
-        (attendance.leave_application or attendance.leave_type) and not auto_adjustment
+    allow_approved_half_day_leave = (
+        allow_approved_half_day_leave and _is_approved_half_day_leave_attendance(attendance)
+    )
+    if allow_approved_leave_evidence_update:
+        from dekure_custom.auto_half_day_leave import get_approved_leave_application
+
+        allow_approved_leave_evidence_update = bool(
+            get_approved_leave_application(attendance.employee, attendance.attendance_date)
+        )
+    if (
+        (attendance.status == "On Leave" and not allow_approved_leave_evidence_update)
+        or (
+            (attendance.leave_application or attendance.leave_type)
+            and not auto_adjustment
+            and not allow_approved_half_day_leave
+            and not allow_approved_leave_evidence_update
+        )
     ):
         frappe.throw(_("Attendance {0} is linked to leave and was not changed.").format(attendance.name))
     manual_leave = is_manual_approved_leave(
@@ -723,7 +779,7 @@ def _validate_attendance_can_be_overridden(attendance, logs):
         attendance.attendance_date,
         exclude=auto_adjustment.name if auto_adjustment else None,
     )
-    if manual_leave:
+    if manual_leave and not allow_approved_half_day_leave and not allow_approved_leave_evidence_update:
         frappe.throw(
             _("Attendance {0} conflicts with approved Leave Application {1} and was not changed.").format(
                 attendance.name, manual_leave
@@ -735,11 +791,42 @@ def _validate_attendance_can_be_overridden(attendance, logs):
                 attendance.name
             )
         )
-    if attendance.status not in ("Present", "Half Day", "Absent"):
+    if (
+        attendance.status not in ("Present", "Half Day", "Absent")
+        and not allow_approved_leave_evidence_update
+    ):
         frappe.throw(_("Attendance {0} has a protected status and was not changed.").format(attendance.name))
 
 
-def _override_existing_attendance(attendance, logs, attendance_values):
+def _is_approved_half_day_leave_attendance(attendance):
+    if attendance.status != "Half Day":
+        return False
+
+    leave = _get_approved_half_day_leave(attendance.employee, attendance.attendance_date)
+    return bool(leave and attendance.leave_application == leave.name)
+
+
+def _get_approved_half_day_leave(employee, attendance_date):
+    applications = frappe.get_all(
+        "Leave Application",
+        filters={
+            "employee": employee,
+            "docstatus": 1,
+            "status": "Approved",
+            "half_day": 1,
+            "half_day_date": attendance_date,
+        },
+        fields=["name", "custom_is_auto_half_day_adjustment"],
+    )
+    return next(
+        (row for row in applications if not cint(row.get("custom_is_auto_half_day_adjustment"))),
+        None,
+    )
+
+
+def _override_existing_attendance(
+    attendance, logs, attendance_values, preserve_leave_status=False
+):
     if _attendance_already_matches(attendance, logs, attendance_values):
         if attendance.docstatus == 0:
             attendance.save(ignore_permissions=True)
@@ -756,7 +843,7 @@ def _override_existing_attendance(attendance, logs, attendance_values):
 
     attendance_status, attendance_date, working_hours, late_entry, early_exit, in_time, out_time = attendance_values
     values = {
-        "status": attendance_status,
+        "status": attendance.status if preserve_leave_status else attendance_status,
         "working_hours": working_hours,
         "in_time": in_time,
         "out_time": out_time,
@@ -782,7 +869,7 @@ def _override_existing_attendance(attendance, logs, attendance_values):
         frappe.db.set_value("Attendance", attendance.name, updates, update_modified=True)
 
     _link_logs_to_existing_attendance(attendance, logs)
-    attendance.status = attendance_status
+    attendance.status = attendance.status if preserve_leave_status else attendance_status
     attendance.attendance_date = attendance_date
     attendance.working_hours = working_hours
     attendance.in_time = in_time
