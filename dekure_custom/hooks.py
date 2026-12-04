@@ -110,6 +110,10 @@ doctype_list_js = {
     "Lead": "public/js/lead_list.js",
 }
 
+page_js = {
+    "print": "public/js/quotation_print.js",
+}
+
 override_whitelisted_methods = {
     "crm.api.activities.get_activities": "dekure_custom.overrides.crm_activities.get_activities",
     "erpnext.crm.utils.get_open_activities": "dekure_custom.overrides.crm_activities.get_open_activities",
