@@ -1,9 +1,19 @@
-$(document).on("app_ready", () => {
+if (!window.__dekure_lead_todo_reminders_loaded) {
+	window.__dekure_lead_todo_reminders_loaded = true;
+
+	$(document).on("app_ready.dekure_lead_todo_reminders", () => {
+		if (window.__dekure_lead_todo_reminders_started) return;
+		window.__dekure_lead_todo_reminders_started = true;
+
 	const POLL_INTERVAL_MS = 60 * 1000;
 	const REMINDER_INTERVAL_MS = 180 * 60 * 1000;
+	const ACK_RETRY_DELAY_MS = 5000;
+	const MAX_ACK_ATTEMPTS = 3;
 	let reminders = [];
 	let dialog;
 	let nextReminderTimer;
+	let reminderRequestInFlight = false;
+	let acknowledgementToken;
 
 	const scheduleNextReminder = () => {
 		window.clearTimeout(nextReminderTimer);
@@ -91,16 +101,24 @@ $(document).on("app_ready", () => {
 		if (!dialog.$wrapper.is(":visible")) dialog.show();
 		if (!claimToken) return;
 
-		const acknowledgeDisplay = () => {
+		acknowledgementToken = claimToken;
+		const acknowledgeDisplay = (attempt = 1) => {
+			if (acknowledgementToken !== claimToken) return;
 			frappe.call({
 				method: "dekure_custom.lead_todo_reminders.record_lead_todo_reminder_displayed",
 				type: "POST",
 				args: { claim_token: claimToken },
 				callback: (response) => {
 					if (response.message) {
+						acknowledgementToken = null;
 						scheduleNextReminder();
-					} else {
-						window.setTimeout(acknowledgeDisplay, 5000);
+					} else if (attempt < MAX_ACK_ATTEMPTS) {
+						window.setTimeout(() => acknowledgeDisplay(attempt + 1), ACK_RETRY_DELAY_MS);
+					}
+				},
+				error: () => {
+					if (attempt < MAX_ACK_ATTEMPTS) {
+						window.setTimeout(() => acknowledgeDisplay(attempt + 1), ACK_RETRY_DELAY_MS);
 					}
 				},
 			});
@@ -110,16 +128,23 @@ $(document).on("app_ready", () => {
 	};
 
 	const checkForReminder = () => {
+		if (reminderRequestInFlight) return;
+		reminderRequestInFlight = true;
 		frappe.call({
 			method: "dekure_custom.lead_todo_reminders.get_due_lead_todo_reminders",
 			type: "POST",
 			callback: (response) => {
+				reminderRequestInFlight = false;
 				if (!response.message?.length) return;
 				showReminder(response.message);
+			},
+			error: () => {
+				reminderRequestInFlight = false;
 			},
 		});
 	};
 
 	checkForReminder();
 	window.setInterval(checkForReminder, POLL_INTERVAL_MS);
-});
+	});
+}

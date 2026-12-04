@@ -12,6 +12,15 @@ REMINDER_INTERVAL_MINUTES = 180
 REMINDER_CLAIM_MINUTES = 2
 
 
+def _reminder_is_due(last_displayed_date, last_displayed, today, current_time):
+    """Return whether the rolling reminder interval has elapsed."""
+    return not (
+        last_displayed_date == today
+        and last_displayed
+        and get_datetime(last_displayed) > add_to_date(current_time, minutes=-REMINDER_INTERVAL_MINUTES)
+    )
+
+
 def _reminder_schema_available():
     """Verify reminder fields are both in User metadata and in tabUser."""
     required_fields = (
@@ -60,11 +69,7 @@ def get_due_lead_todo_reminders():
     last_displayed_date = frappe.db.get_value("User", user, REMINDER_DATE_FIELD)
     last_displayed_date = getdate(last_displayed_date) if last_displayed_date else None
     last_displayed = frappe.db.get_value("User", user, REMINDER_LAST_DISPLAYED_FIELD)
-    if (
-        last_displayed_date == today
-        and last_displayed
-        and get_datetime(last_displayed) > threshold
-    ):
+    if not _reminder_is_due(last_displayed_date, last_displayed, today, current_time):
         return []
 
     todos = frappe.get_list(
@@ -126,8 +131,14 @@ def get_due_lead_todo_reminders():
               `custom_lead_todo_reminder_claim_expires` IS NULL
               OR `custom_lead_todo_reminder_claim_expires` <= %s
           )
+          AND (
+              `custom_lead_todo_reminder_last_displayed` IS NULL
+              OR `custom_lead_todo_reminder_date` IS NULL
+              OR `custom_lead_todo_reminder_date` <> %s
+              OR `custom_lead_todo_reminder_last_displayed` <= %s
+          )
         """,
-        (claim_token, claim_expires, user, current_time),
+        (claim_token, claim_expires, user, current_time, today, threshold),
     )
     claimed = frappe.db.sql("SELECT ROW_COUNT()", as_dict=False)[0][0]
     if claimed != 1:
