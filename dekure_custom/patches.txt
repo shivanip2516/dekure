@@ -8,3 +8,5 @@ dekure_custom.patches.v1_0.restore_standard_item_master
 dekure_custom.patches.v1_0.add_pwa_expense_claim_fields
 dekure_custom.patches.v1_0.add_pwa_notification_and_comp_off_fields
 dekure_custom.patches.v1_0.add_lead_todo_reminder_timestamp_field
+dekure_custom.patches.v1_0.add_purchase_receipt_supplier_fields
+dekure_custom.patches.v1_0.update_purchase_receipt_supplier_field_layout
