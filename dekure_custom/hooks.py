@@ -7,6 +7,7 @@ app_license = "mit"
 
 fixtures = [
     {"dt": "Custom Field", "filters": [["module", "=", "Dekure Custom"]]},
+    {"dt": "Property Setter", "filters": [["module", "=", "Dekure Custom"]]},
     {"dt": "Custom Field", "filters": [["dt", "in", ["Quotation", "Delivery Note", "Sales Invoice", "Sales Order"]]]},
     {"dt": "Custom Field", "filters": [["name", "in", ["Brand-b_abbreviation", "Expense Claim-custom_pwa_expense_claim", "Expense Claim Detail-custom_attachment", "Compensatory Leave Request-custom_status", "Compensatory Leave Request-custom_leave_approver", "Compensatory Leave Request-custom_pwa_comp_off", "PWA Notification-custom_action_type", "PWA Notification-custom_resolved"]]]},
     {

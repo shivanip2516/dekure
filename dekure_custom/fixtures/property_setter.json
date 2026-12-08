@@ -1,1 +1,46 @@
-[]
+[
+    {
+        "doctype": "Property Setter",
+        "name": "Purchase Invoice-remarks-fieldtype",
+        "doctype_or_field": "DocField",
+        "doc_type": "Purchase Invoice",
+        "field_name": "remarks",
+        "property": "fieldtype",
+        "property_type": "Data",
+        "value": "Text Editor",
+        "module": "Dekure Custom"
+    },
+    {
+        "doctype": "Property Setter",
+        "name": "Purchase Receipt-remarks-fieldtype",
+        "doctype_or_field": "DocField",
+        "doc_type": "Purchase Receipt",
+        "field_name": "remarks",
+        "property": "fieldtype",
+        "property_type": "Data",
+        "value": "Text Editor",
+        "module": "Dekure Custom"
+    },
+    {
+        "doctype": "Property Setter",
+        "name": "Purchase Order-remarks-fieldtype",
+        "doctype_or_field": "DocField",
+        "doc_type": "Purchase Order",
+        "field_name": "remarks",
+        "property": "fieldtype",
+        "property_type": "Data",
+        "value": "Text Editor",
+        "module": "Dekure Custom"
+    },
+    {
+        "doctype": "Property Setter",
+        "name": "Payment Schedule-due_date-reqd",
+        "doctype_or_field": "DocField",
+        "doc_type": "Payment Schedule",
+        "field_name": "due_date",
+        "property": "reqd",
+        "property_type": "Check",
+        "value": "0",
+        "module": "Dekure Custom"
+    }
+]
