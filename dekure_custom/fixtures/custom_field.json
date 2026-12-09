@@ -33,6 +33,7 @@
         "insert_after": "custom_remarks_section",
         "in_list_view": 0,
         "reqd": 0,
+        "hidden": 1,
         "read_only": 0
     },
     {
@@ -168,7 +169,7 @@
         "fieldname": "custom_dispatch_doc_no",
         "fieldtype": "Data",
         "label": "Dispatch Doc No.",
-        "insert_after": "custom_buyers_order_date",
+        "insert_after": "po_date",
         "in_list_view": 0,
         "reqd": 0,
         "read_only": 0
