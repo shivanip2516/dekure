@@ -260,7 +260,7 @@ class TestProspectStatus(unittest.TestCase):
 class TestProspectStatusOption(unittest.TestCase):
 	def test_inserts_only_prospect_and_is_idempotent(self):
 		options = "Lead\nOpen\nReplied\nOpportunity\nCustom Stage\nConverted\nDo Not Contact"
-		expected = options.replace("Replied\nOpportunity", "Replied\nProspect\nOpportunity")
+		expected = options.replace("Replied\nOpportunity", "Replied\nProspect\nOpportunity") + "\nOther"
 		with patch("frappe.get_meta") as meta, patch(
 			"frappe.custom.doctype.property_setter.property_setter.make_property_setter"
 		) as setter:
@@ -276,21 +276,20 @@ class TestProspectStatusOption(unittest.TestCase):
 		with patch("frappe.get_meta") as meta, patch(
 			"frappe.custom.doctype.property_setter.property_setter.make_property_setter"
 		) as setter:
-			meta.return_value.get_field.return_value.options = "Lead\nReplied\nProspect\nOpportunity"
+			meta.return_value.get_field.return_value.options = "Lead\nReplied\nProspect\nOpportunity\nOther"
 			ensure_prospect_status_option()
 			setter.assert_not_called()
 
 	def test_previously_appended_or_duplicate_prospect_is_repositioned(self):
 		for options in ("Lead\nReplied\nOpportunity\nProspect",
-			"Lead\nProspect\nReplied\nOpportunity\nProspect"):
+			"Lead\nProspect\nReplied\nOpportunity\nProspect\nOther"):
 			with patch("frappe.get_meta") as meta, patch(
 				"frappe.custom.doctype.property_setter.property_setter.make_property_setter"
 			) as setter:
 				meta.return_value.get_field.return_value.options = options
 				ensure_prospect_status_option()
-				setter.assert_called_once_with(
-					"Lead", "status", "options", "Lead\nReplied\nProspect\nOpportunity", "Text"
-				)
+				expected = "Lead\nReplied\nProspect\nOpportunity\nOther"
+				setter.assert_called_once_with("Lead", "status", "options", expected, "Text")
 
 	def test_install_and_migrate_restore_the_customization(self):
 		self.assertEqual(after_install, "dekure_custom.overrides.lead.ensure_prospect_status_option")

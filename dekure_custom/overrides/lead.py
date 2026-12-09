@@ -32,11 +32,11 @@ class DraftQuotationStatusMixin:
 
 
 def ensure_prospect_status_option():
-	"""Place Prospect after Replied without reordering other options or changing defaults."""
+	"""Maintain Prospect placement and append one Other option."""
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 	options = frappe.get_meta("Lead", cached=False).get_field("status").options or ""
-	values = [value for value in options.split("\n") if value != "Prospect"]
+	values = [value for value in options.split("\n") if value not in {"Prospect", "Other"}]
 	if "Replied" in values:
 		position = values.index("Replied") + 1
 	elif "Opportunity" in values:
@@ -44,6 +44,7 @@ def ensure_prospect_status_option():
 	else:
 		position = len(values)
 	values.insert(position, "Prospect")
+	values.append("Other")
 	updated_options = "\n".join(values)
 	if updated_options != options:
 		make_property_setter("Lead", "status", "options", updated_options, "Text")
