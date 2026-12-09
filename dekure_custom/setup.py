@@ -13,6 +13,17 @@ REMARK_CONFIGS = {
 	"Purchase Receipt": {"fieldname": "remarks", "section": "custom_remarks_section"},
 }
 
+REMARK_ALIASES = {"remark", "remarks", "custom_remark", "custom_remarks"}
+
+
+def _is_remarks_field(field):
+	"""Return whether a field is an input field for document remarks."""
+	if field.fieldtype in {"Section Break", "Column Break", "Tab Break"}:
+		return False
+	fieldname = (field.fieldname or "").lower()
+	label = (field.label or "").strip().lower()
+	return fieldname in REMARK_ALIASES or "remark" in fieldname or label in {"remark", "remarks"}
+
 def _ensure_remarks_field(doctype, fieldname, section):
 	meta = frappe.get_meta(doctype, cached=False)
 	field = meta.get_field(fieldname)
@@ -44,25 +55,116 @@ def _ensure_remarks_field(doctype, fieldname, section):
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 	make_property_setter(doctype, fieldname, "fieldtype", "Text Editor", "Data")
+	make_property_setter(doctype, fieldname, "label", "Remarks", "Data")
 	make_property_setter(doctype, fieldname, "insert_after", section, "Data")
 	frappe.clear_cache(doctype=doctype)
 	frappe.db.updatedb(doctype)
 
 
-def _merge_sales_invoice_remarks():
-	"""Copy legacy custom remarks only when the retained standard field is empty."""
-	if not frappe.get_meta("Sales Invoice", cached=False).get_field("remark"):
+def _get_retained_remarks_field(doctype, configured_fieldname):
+	meta = frappe.get_meta(doctype, cached=False)
+	if meta.get_field(configured_fieldname):
+		return meta.get_field(configured_fieldname)
+
+	# Prefer a standard field if the configured field is absent on an older site.
+	for fieldname in ("remarks", "remark", "custom_remarks", "custom_remark"):
+		field = meta.get_field(fieldname)
+		if field:
+			return field
+
+	return next((field for field in meta.fields if _is_remarks_field(field)), None)
+
+
+def _merge_and_remove_duplicate_remarks(doctype, retained_fieldname):
+	"""Consolidate custom duplicate fields and remove their metadata safely.
+
+	Standard fields are never deleted. If one is redundant, it is hidden and
+	removed from the custom field order instead. Custom fields are deleted only
+	after their values have been copied into the retained field.
+	"""
+	meta = frappe.get_meta(doctype, cached=False)
+	retained = meta.get_field(retained_fieldname)
+	if not retained:
 		return
 
-	for row in frappe.get_all("Sales Invoice", fields=["name", "remark", "remarks"], limit_page_length=0):
-		legacy = row.get("remark")
-		current = row.get("remarks")
-		if legacy and not current:
-			frappe.db.set_value("Sales Invoice", row.name, "remarks", legacy, update_modified=False)
-		elif legacy and current and legacy != current:
-			frappe.logger("dekure_custom").warning(
-				"Conflicting Sales Invoice remarks preserved: %s", row.name
-			)
+	duplicates = [
+		field
+		for field in meta.fields
+		if field.fieldname != retained_fieldname and _is_remarks_field(field)
+	]
+	for duplicate in duplicates:
+		custom_name = frappe.db.get_value(
+			"Custom Field", {"dt": doctype, "fieldname": duplicate.fieldname}, "name"
+		)
+		if not custom_name:
+			from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+			make_property_setter(doctype, duplicate.fieldname, "hidden", 1, "Check")
+			continue
+
+		# Copy values before deleting the duplicate Custom Field. Text Editor can
+		# store HTML, so preserve both values with an explicit separator on conflict.
+		rows = frappe.get_all(
+			doctype,
+			fields=["name", retained_fieldname, duplicate.fieldname],
+			limit_page_length=0,
+		)
+		for row in rows:
+			old_value = row.get(duplicate.fieldname)
+			current_value = row.get(retained_fieldname)
+			if not old_value:
+				continue
+			if not current_value:
+				frappe.db.set_value(
+					doctype, row.name, retained_fieldname, old_value, update_modified=False
+				)
+			elif current_value != old_value:
+				frappe.logger("dekure_custom").warning(
+					"Conflicting %s remarks on %s %s; preserving both values",
+					doctype,
+					row.name,
+					duplicate.fieldname,
+				)
+				frappe.db.set_value(
+					doctype,
+					row.name,
+					retained_fieldname,
+					f"{current_value}<br><br>{old_value}",
+					update_modified=False,
+				)
+
+		frappe.delete_doc("Custom Field", custom_name, force=True, ignore_permissions=True)
+
+
+def _remove_duplicate_remarks_from_field_order(doctype, retained_fieldname):
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	setter = frappe.db.get_value(
+		"Property Setter",
+		{"doc_type": doctype, "doctype_or_field": "DocType", "property": "field_order"},
+		["name", "value"],
+		as_dict=True,
+	)
+	if not setter or not setter.value:
+		return
+
+	try:
+		field_order = json.loads(setter.value)
+	except (TypeError, ValueError):
+		return
+
+	meta = frappe.get_meta(doctype, cached=False)
+	duplicate_names = REMARK_ALIASES - {retained_fieldname}
+	duplicate_names.update(
+		field.fieldname
+		for field in meta.fields
+		if field.fieldname != retained_fieldname and _is_remarks_field(field)
+	)
+	cleaned = [fieldname for fieldname in field_order if fieldname not in duplicate_names]
+	if cleaned != field_order:
+		make_property_setter(
+			doctype, None, "field_order", json.dumps(cleaned), "Data", for_doctype=True
+		)
 
 
 def _sync_remarks_field_orders():
@@ -89,21 +191,21 @@ def _sync_remarks_field_orders():
 
 
 def ensure_remarks_customizations():
-	"""Synchronize all existing Remarks fields without creating duplicates."""
+	"""Synchronize one Remarks editor per configured DocType without duplicates."""
 	for doctype, config in REMARK_CONFIGS.items():
-		_ensure_remarks_field(doctype, config["fieldname"], config["section"])
+		retained = _get_retained_remarks_field(doctype, config["fieldname"])
+		if not retained:
+			_ensure_remarks_field(doctype, config["fieldname"], config["section"])
+			retained_fieldname = config["fieldname"]
+		else:
+			retained_fieldname = retained.fieldname
+			_ensure_remarks_field(doctype, retained_fieldname, config["section"])
+		_merge_and_remove_duplicate_remarks(doctype, retained_fieldname)
+		_remove_duplicate_remarks_from_field_order(doctype, retained_fieldname)
 
-	_merge_sales_invoice_remarks()
 	_sync_remarks_field_orders()
-
-	# Sales Invoice keeps the standard ``remarks`` field for compatibility with
-	# standard print formats; the legacy custom ``remark`` field is retained but hidden.
-	meta = frappe.get_meta("Sales Invoice", cached=False)
-	if meta.get_field("remark"):
-		from frappe.custom.doctype.property_setter.property_setter import make_property_setter
-
-		make_property_setter("Sales Invoice", "remark", "hidden", 1, "Check")
-		frappe.clear_cache(doctype="Sales Invoice")
+	for doctype in REMARK_CONFIGS:
+		frappe.clear_cache(doctype=doctype)
 
 
 def ensure_purchase_order_remarks_field():
