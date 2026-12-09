@@ -6,7 +6,7 @@
         "fieldname": "remark",
         "fieldtype": "Text Editor",
         "label": "Remark",
-        "insert_after": "party_name",
+        "insert_after": "custom_remarks_section",
         "in_list_view": 0,
         "reqd": 0,
         "read_only": 0
@@ -18,7 +18,7 @@
         "fieldname": "remark",
         "fieldtype": "Text Editor",
         "label": "Remark",
-        "insert_after": "posting_time",
+        "insert_after": "custom_remarks_section",
         "in_list_view": 0,
         "reqd": 0,
         "read_only": 0
@@ -30,7 +30,7 @@
         "fieldname": "remark",
         "fieldtype": "Text Editor",
         "label": "Remark",
-        "insert_after": "customer",
+        "insert_after": "custom_remarks_section",
         "in_list_view": 0,
         "reqd": 0,
         "read_only": 0
@@ -42,7 +42,7 @@
         "fieldname": "remark",
         "fieldtype": "Text Editor",
         "label": "Remark",
-        "insert_after": "customer",
+        "insert_after": "custom_remarks_section",
         "in_list_view": 0,
         "reqd": 0,
         "read_only": 0
@@ -414,5 +414,82 @@
         "reqd": 0,
         "read_only": 0,
         "module": "Dekure Custom"
-    }
+    },
+    {
+    "doctype": "Custom Field",
+    "name": "Quotation-custom_remarks_section",
+    "dt": "Quotation",
+    "fieldname": "custom_remarks_section",
+    "fieldtype": "Section Break",
+    "label": "Remarks",
+    "insert_after": "amended_from",
+    "collapsible": 0,
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Sales Order-custom_remarks_section",
+    "dt": "Sales Order",
+    "fieldname": "custom_remarks_section",
+    "fieldtype": "Section Break",
+    "label": "Remarks",
+    "insert_after": "amended_from",
+    "collapsible": 0,
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Sales Invoice-custom_remarks_section",
+    "dt": "Sales Invoice",
+    "fieldname": "custom_remarks_section",
+    "fieldtype": "Section Break",
+    "label": "Remarks",
+    "insert_after": "has_subcontracted",
+    "collapsible": 0,
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Delivery Note-custom_remarks_section",
+    "dt": "Delivery Note",
+    "fieldname": "custom_remarks_section",
+    "fieldtype": "Section Break",
+    "label": "Remarks",
+    "insert_after": "return_against",
+    "collapsible": 0,
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Purchase Order-custom_remarks_section",
+    "dt": "Purchase Order",
+    "fieldname": "custom_remarks_section",
+    "fieldtype": "Section Break",
+    "label": "Remarks",
+    "insert_after": "supplier_warehouse",
+    "collapsible": 0,
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Purchase Invoice-custom_remarks_section",
+    "dt": "Purchase Invoice",
+    "fieldname": "custom_remarks_section",
+    "fieldtype": "Section Break",
+    "label": "Remarks",
+    "insert_after": "amended_from",
+    "collapsible": 0,
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Purchase Receipt-custom_remarks_section",
+    "dt": "Purchase Receipt",
+    "fieldname": "custom_remarks_section",
+    "fieldtype": "Section Break",
+    "label": "Remarks",
+    "insert_after": "return_against",
+    "collapsible": 0,
+    "module": "Dekure Custom"
+}
 ]

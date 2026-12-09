@@ -1,0 +1,38 @@
+/* Keep action buttons readable inside Frappe child-table grids. */
+.form-grid-container .form-grid .grid-heading-row .grid-static-col[data-fieldtype="Button"],
+.form-grid-container .form-grid .grid-body .grid-static-col[data-fieldtype="Button"] {
+	display: flex;
+	align-items: center;
+	min-width: max-content;
+	overflow: visible;
+	white-space: nowrap;
+}
+
+.form-grid-container .form-grid .grid-heading-row .grid-static-col[data-fieldtype="Button"] {
+	justify-content: center;
+}
+
+.form-grid-container .form-grid .grid-body .grid-static-col[data-fieldtype="Button"] .field-area {
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	min-width: max-content;
+	margin-top: 0;
+}
+
+.form-grid-container .form-grid .grid-body .grid-static-col[data-fieldtype="Button"] .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 96px;
+	width: max-content;
+	max-width: none;
+	height: auto;
+	min-height: 28px;
+	padding: 4px 10px;
+	font-size: var(--text-sm);
+	line-height: 1.2;
+	white-space: nowrap;
+	word-break: normal;
+	overflow: visible;
+}
