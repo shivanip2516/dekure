@@ -35,6 +35,17 @@
     },
     {
         "doctype": "Property Setter",
+        "name": "Purchase Order-remarks-insert_after",
+        "doctype_or_field": "DocField",
+        "doc_type": "Purchase Order",
+        "field_name": "remarks",
+        "property": "insert_after",
+        "property_type": "Data",
+        "value": "custom_remarks_section",
+        "module": "Dekure Custom"
+    },
+    {
+        "doctype": "Property Setter",
         "name": "Payment Schedule-due_date-reqd",
         "doctype_or_field": "DocField",
         "doc_type": "Payment Schedule",

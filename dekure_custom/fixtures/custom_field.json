@@ -386,7 +386,7 @@
         "fieldname": "custom_supplier_invoice_no",
         "fieldtype": "Data",
         "label": "Supplier Invoice No.",
-        "insert_after": "set_posting_time",
+        "insert_after": "custom_supplier_delivery_note_date",
         "reqd": 0,
         "read_only": 0,
         "module": "Dekure Custom"
@@ -398,7 +398,7 @@
         "fieldname": "custom_supplier_invoice_date",
         "fieldtype": "Date",
         "label": "Supplier Invoice Date",
-        "insert_after": "custom_supplier_invoice_no",
+        "insert_after": "set_posting_time",
         "reqd": 0,
         "read_only": 0,
         "module": "Dekure Custom"
