@@ -147,8 +147,8 @@ extend_doctype_class = {
     "Lead": "dekure_custom.overrides.lead.DraftQuotationStatusMixin",
 }
 
-after_install = "dekure_custom.overrides.lead.ensure_prospect_status_option"
-after_migrate = "dekure_custom.overrides.lead.ensure_prospect_status_option"
+after_install = "dekure_custom.setup.run_after_install"
+after_migrate = "dekure_custom.setup.run_after_migrate"
 
 # Apps
 # ------------------
