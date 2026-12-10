@@ -479,5 +479,73 @@
     "insert_after": "return_against",
     "collapsible": 0,
     "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Quotation-custom_print_bank_account",
+    "dt": "Quotation",
+    "fieldname": "custom_print_bank_account",
+    "fieldtype": "Link",
+    "label": "Bank Account",
+    "options": "Bank Account",
+    "insert_after": "valid_till",
+    "default":"Dekure Instruments - Yes Bank",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Sales Order-custom_print_bank_account",
+    "dt": "Sales Order",
+    "fieldname": "custom_print_bank_account",
+    "fieldtype": "Link",
+    "label": "Bank Account",
+    "options": "Bank Account",
+    "insert_after": "delivery_date",
+    "default":"Dekure Instruments - Yes Bank",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Delivery Note-custom_print_bank_account",
+    "dt": "Delivery Note",
+    "fieldname": "custom_print_bank_account",
+    "fieldtype": "Link",
+    "label": "Bank Account",
+    "options": "Bank Account",
+    "insert_after": "posting_date",
+    "default":"Dekure Instruments - Yes Bank",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Sales Invoice-custom_print_bank_account",
+    "dt": "Sales Invoice",
+    "fieldname": "custom_print_bank_account",
+    "fieldtype": "Link",
+    "label": "Bank Account",
+    "options": "Bank Account",
+    "insert_after": "due_date",
+    "default":"Dekure Instruments - Yes Bank",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Bank Account-custom_ifsc_code",
+    "dt": "Bank Account",
+    "fieldname": "custom_ifsc_code",
+    "fieldtype": "Data",
+    "label": "IFSC Code",
+    "insert_after": "bank_account_no",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Bank Account-custom_branch_name",
+    "dt": "Bank Account",
+    "fieldname": "custom_branch_name",
+    "fieldtype": "Data",
+    "label": "Branch Name",
+    "insert_after": "custom_ifsc_code",
+    "module": "Dekure Custom"
 }
 ]

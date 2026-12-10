@@ -51,7 +51,17 @@ doc_events = {
         "on_update": "dekure_custom.api.link_pwa_expense_row_attachments",
     },
     "Quotation": {
+        "validate": "dekure_custom.bank_account.validate_print_bank_account",
         "on_update": "dekure_custom.events.quotation.update_lead_on_creation"
+    },
+    "Sales Order": {
+        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+    },
+    "Delivery Note": {
+        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+    },
+    "Sales Invoice": {
+        "validate": "dekure_custom.bank_account.validate_print_bank_account",
     },
     "Employee Checkin": {
         "validate": "dekure_custom.api.validate_checkin",
@@ -98,12 +108,17 @@ jinja = {
     "methods": [
         "dekure_custom.salary_slip.get_paid_leave_days",
         "dekure_custom.salary_slip.get_salary_slip_holiday_breakdown",
+        "dekure_custom.bank_account.get_print_bank_details",
     ],
 }
 
 doctype_js = {
     "Employee Checkin": "public/js/employee_checkin.js",
     "Compensatory Leave Request": "public/js/compensatory_leave_request.js",
+    "Quotation": "public/js/bank_account_selection.js",
+    "Sales Order": "public/js/bank_account_selection.js",
+    "Delivery Note": "public/js/bank_account_selection.js",
+    "Sales Invoice": "public/js/bank_account_selection.js",
 }
 
 doctype_list_js = {
