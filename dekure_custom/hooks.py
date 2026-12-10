@@ -178,7 +178,7 @@ app_include_js = [
 ]
 app_include_css = [
     "/assets/dekure_custom/css/lead_todo_reminders.css?v=20261202-4",
-    "/assets/dekure_custom/css/grid_buttons.css",
+    "/assets/dekure_custom/css/grid_buttons.css?v=20261210-2",
 ]
 
 # include js, css files in header of web template

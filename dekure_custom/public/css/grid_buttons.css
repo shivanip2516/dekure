@@ -1,38 +1,38 @@
-/* Keep action buttons readable inside Frappe child-table grids. */
-.form-grid-container .form-grid .grid-heading-row .grid-static-col[data-fieldtype="Button"],
-.form-grid-container .form-grid .grid-body .grid-static-col[data-fieldtype="Button"] {
+/* Shared presentation for Button fields inside Frappe child-table grids. */
+.form-grid-container .form-grid .grid-static-col[data-fieldtype="Button"] {
 	display: flex;
 	align-items: center;
-	min-width: max-content;
-	overflow: visible;
-	white-space: nowrap;
+}
+
+.form-grid-container .form-grid .grid-body .grid-static-col[data-fieldtype="Button"] {
+	height: auto;
+	max-height: none;
 }
 
 .form-grid-container .form-grid .grid-heading-row .grid-static-col[data-fieldtype="Button"] {
 	justify-content: center;
 }
 
-.form-grid-container .form-grid .grid-body .grid-static-col[data-fieldtype="Button"] .field-area {
+.form-grid-container .form-grid .grid-static-col[data-fieldtype="Button"] .field-area,
+.form-grid-container .form-grid .grid-static-col[data-fieldtype="Button"] .frappe-control,
+.form-grid-container .form-grid .grid-static-col[data-fieldtype="Button"] .form-group,
+.form-grid-container .form-grid .grid-static-col[data-fieldtype="Button"] .control-input {
 	display: flex;
 	align-items: center;
-	flex: 0 0 auto;
-	min-width: max-content;
+	flex: 1 1 auto;
 	margin-top: 0;
 }
 
-.form-grid-container .form-grid .grid-body .grid-static-col[data-fieldtype="Button"] .btn {
+.form-grid-container .form-grid .grid-static-col[data-fieldtype="Button"] .btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 96px;
-	width: max-content;
-	max-width: none;
+	width: 100%;
 	height: auto;
-	min-height: 28px;
 	padding: 4px 10px;
 	font-size: var(--text-sm);
 	line-height: 1.2;
-	white-space: nowrap;
-	word-break: normal;
-	overflow: visible;
+	white-space: normal;
+	word-break: break-word;
+	overflow-wrap: anywhere;
 }
