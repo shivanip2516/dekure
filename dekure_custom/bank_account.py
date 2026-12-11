@@ -235,12 +235,18 @@ def get_print_bank_details(doc):
 		return {}
 
 	bank_account = frappe.get_cached_doc("Bank Account", account_name)
+	# ERPNext stores the SWIFT/BIC on the linked Bank master.  Keep the lookup
+	# defensive for accounts whose Bank link or SWIFT value is empty.
+	swift_number = bank_account.get("swift_number") or ""
+	if not swift_number and bank_account.bank:
+		swift_number = frappe.db.get_value("Bank", bank_account.bank, "swift_number") or ""
 	return {
 		"account_holder": bank_account.company or bank_account.account_name,
 		"account_number": bank_account.bank_account_no,
 		"ifsc_code": bank_account.custom_ifsc_code,
 		"bank_name": bank_account.bank,
 		"branch_name": bank_account.custom_branch_name,
+		"swift_number": swift_number or "",
 	}
 
 
