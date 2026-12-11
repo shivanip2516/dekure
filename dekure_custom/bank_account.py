@@ -10,6 +10,12 @@ INR_ACCOUNT_NO = "070927000000206"
 USD_ACCOUNT_NO = "070980600000099"
 ALLOWED_ACCOUNT_NUMBERS = (INR_ACCOUNT_NO, USD_ACCOUNT_NO)
 SALES_DOCTYPES = ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+TARGET_BANK_PRINT_FORMATS = {
+	"DI Quotation": "Quotation",
+	"DI Quotation for Lead": "Quotation",
+	"DI Sales Order": "Sales Order",
+	"DI Sales Invoice": "Sales Invoice",
+}
 BANK_FIELD_ANCHORS = {
 	"Quotation": "valid_till",
 	"Sales Order": "delivery_date",
@@ -238,76 +244,85 @@ def get_print_bank_details(doc):
 	}
 
 
-def update_dynamic_bank_print_formats():
-	"""Replace known static bank blocks without changing surrounding layout."""
-	dynamic_block = """{% set bank_details = get_print_bank_details(doc) %}
-<b>Bank Details</b><br>
-{% if bank_details.account_holder %}Name: {{ bank_details.account_holder }}<br>{% endif %}
-{% if bank_details.ifsc_code %}IFSC Code: {{ bank_details.ifsc_code }}<br>{% endif %}
-{% if bank_details.account_number %}Account No: {{ bank_details.account_number }}<br>{% endif %}
-{% if bank_details.bank_name %}Bank: {{ bank_details.bank_name }}{% endif %}
-{% if bank_details.branch_name %}<br>Branch: {{ bank_details.branch_name }}{% endif %}"""
-	dynamic_company_block = """{% set bank_details = get_print_bank_details(doc) %}
-<span>Company's Bank Details</span><br>
-{% if bank_details.account_holder %}A/c Holder's Name : <b>{{ bank_details.account_holder }}</b><br>{% endif %}
-{% if bank_details.bank_name %}Bank Name : <b>{{ bank_details.bank_name }}</b><br>{% endif %}
-{% if bank_details.account_number %}A/c No. : <b>{{ bank_details.account_number }}</b><br>{% endif %}
-{% if bank_details.branch_name %}Branch : <b>{{ bank_details.branch_name }}</b><br>{% endif %}
-{% if bank_details.ifsc_code %}IFSC Code : <b>{{ bank_details.ifsc_code }}</b>{% endif %}"""
-	dynamic_row = """<tr style="page-break-inside:avoid !important;">
-<td colspan="3" style="text-align:left; vertical-align:top;">
-{dynamic_block}
-</td>
-</tr>""".format(dynamic_block=dynamic_block)
+def update_dynamic_bank_print_formats(dry_run=True):
+	"""Safely update only the four approved DI bank-details blocks.
+
+	 dry_run=True returns a report without writing Print Format records. A write
+	 is performed only when the caller explicitly passes dry_run=False. The
+	 function skips missing, already-dynamic, or ambiguous blocks.
+	"""
+	bank_block_re = re.compile(
+		r"(?s)(?:<b>\s*Bank Details\s*</b>|<span>\s*Company's Bank Details\s*</span>).*?(?=\s*</td>)"
+	)
+	static_values = (INR_ACCOUNT_NO, USD_ACCOUNT_NO, "YESB0000709", "Yes Bank", "BHUYANGDEV")
+	replacements = {
+		INR_ACCOUNT_NO: "{{ get_print_bank_details(doc).account_number }}",
+		USD_ACCOUNT_NO: "{{ get_print_bank_details(doc).account_number }}",
+		"YESB0000709": "{{ get_print_bank_details(doc).ifsc_code }}",
+		"Yes Bank": "{{ get_print_bank_details(doc).bank_name }}",
+		"BHUYANGDEV": "{{ get_print_bank_details(doc).branch_name }}",
+	}
+	report = []
+	found_names = set()
 
 	for print_format in frappe.get_all(
 		"Print Format",
-		filters={"doc_type": ["in", list(SALES_DOCTYPES)], "standard": "No", "disabled": 0},
+		filters={
+			"name": ["in", list(TARGET_BANK_PRINT_FORMATS)],
+			"standard": "No",
+			"disabled": 0,
+		},
 		fields=["name", "doc_type", "format_data"],
 	):
+		found_names.add(print_format.name)
+		entry = {"name": print_format.name, "changed": False, "written": False}
+		if TARGET_BANK_PRINT_FORMATS[print_format.name] != print_format.doc_type:
+			entry["reason"] = "unexpected DocType"
+			report.append(entry)
+			continue
+
 		try:
 			format_data = json.loads(print_format.format_data or "[]")
 			if isinstance(format_data, str):
 				format_data = json.loads(format_data)
 		except (TypeError, ValueError):
+			entry["reason"] = "invalid format_data JSON"
+			report.append(entry)
 			continue
 
-		changed = False
-		bank_section_present = any(
-			isinstance(element, dict)
-			and isinstance(element.get("options"), str)
-			and ("Bank Details" in element["options"] or "Company's Bank Details" in element["options"])
-			for element in format_data
-		)
-		bank_section_added = False
-		for element in format_data:
+		matches = []
+		for index, element in enumerate(format_data):
 			options = element.get("options") if isinstance(element, dict) else None
-			if not options:
+			if not isinstance(options, str):
 				continue
-			updated = options
-			if INR_ACCOUNT_NO in options:
-				updated = re.sub(
-					r"(?s)<b>\s*Bank Details\s*</b><br>.*?(?=\s*</td>)",
-					dynamic_block,
-					updated,
-					count=1,
-				)
-				updated = re.sub(
-					r"(?s)<span>\s*Company's Bank Details\s*</span><br>.*?(?=\s*</td>)",
-					dynamic_company_block,
-					updated,
-					count=1,
-				)
-			elif not bank_section_present and not bank_section_added:
-				closing_table = updated.lower().rfind("</table>")
-				if closing_table >= 0:
-					updated = updated[:closing_table] + dynamic_row + updated[closing_table:]
-					bank_section_added = True
-			if updated != options:
-				element["options"] = updated
-				changed = True
+			for match in bank_block_re.finditer(options):
+				matches.append((index, options, match))
 
-		if changed:
+		if len(matches) != 1:
+			entry["reason"] = f"expected 1 Bank Details block, found {len(matches)}"
+			report.append(entry)
+			continue
+
+		index, options, match = matches[0]
+		block = match.group(0)
+		if not any(value in block for value in static_values):
+			entry["reason"] = "block is already dynamic or has no approved static values"
+			report.append(entry)
+			continue
+
+		updated_block = block
+		for static_value, dynamic_value in replacements.items():
+			updated_block = updated_block.replace(static_value, dynamic_value)
+
+		if updated_block == block:
+			entry["reason"] = "no approved static values replaced"
+			report.append(entry)
+			continue
+
+		format_data[index]["options"] = options[: match.start()] + updated_block + options[match.end() :]
+		entry["changed"] = True
+		entry["replacements"] = [value for value in static_values if value in block]
+		if not dry_run:
 			frappe.db.set_value(
 				"Print Format",
 				print_format.name,
@@ -315,3 +330,10 @@ def update_dynamic_bank_print_formats():
 				json.dumps(format_data),
 				update_modified=False,
 			)
+			entry["written"] = True
+		report.append(entry)
+
+	for name in sorted(set(TARGET_BANK_PRINT_FORMATS) - found_names):
+		report.append({"name": name, "changed": False, "written": False, "reason": "missing"})
+
+	return report
