@@ -530,6 +530,42 @@
 },
 {
     "doctype": "Custom Field",
+    "name": "Purchase Order-custom_print_bank_account",
+    "dt": "Purchase Order",
+    "fieldname": "custom_print_bank_account",
+    "fieldtype": "Link",
+    "label": "Bank Account",
+    "options": "Bank Account",
+    "insert_after": "schedule_date",
+    "default": "Dekure Instruments - Yes Bank",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Purchase Receipt-custom_print_bank_account",
+    "dt": "Purchase Receipt",
+    "fieldname": "custom_print_bank_account",
+    "fieldtype": "Link",
+    "label": "Bank Account",
+    "options": "Bank Account",
+    "insert_after": "posting_date",
+    "default": "Dekure Instruments - Yes Bank",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
+    "name": "Purchase Invoice-custom_print_bank_account",
+    "dt": "Purchase Invoice",
+    "fieldname": "custom_print_bank_account",
+    "fieldtype": "Link",
+    "label": "Bank Account",
+    "options": "Bank Account",
+    "insert_after": "due_date",
+    "default": "Dekure Instruments - Yes Bank",
+    "module": "Dekure Custom"
+},
+{
+    "doctype": "Custom Field",
     "name": "Bank Account-custom_ifsc_code",
     "dt": "Bank Account",
     "fieldname": "custom_ifsc_code",

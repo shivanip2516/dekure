@@ -2,7 +2,15 @@
 	"use strict";
 
 	const accountNumbers = ["070927000000206", "070980600000099"];
-	const doctypes = ["Quotation", "Sales Order", "Delivery Note", "Sales Invoice"];
+	const doctypes = [
+		"Quotation",
+		"Sales Order",
+		"Delivery Note",
+		"Sales Invoice",
+		"Purchase Order",
+		"Purchase Receipt",
+		"Purchase Invoice",
+	];
 
 	function setBankAccountQuery(frm) {
 		frm.set_query("custom_print_bank_account", function () {

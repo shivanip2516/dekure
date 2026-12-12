@@ -9,7 +9,15 @@ COMPANY = "Dekure Instruments"
 INR_ACCOUNT_NO = "070927000000206"
 USD_ACCOUNT_NO = "070980600000099"
 ALLOWED_ACCOUNT_NUMBERS = (INR_ACCOUNT_NO, USD_ACCOUNT_NO)
-SALES_DOCTYPES = ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+PRINT_BANK_DOCTYPES = (
+	"Quotation",
+	"Sales Order",
+	"Delivery Note",
+	"Sales Invoice",
+	"Purchase Order",
+	"Purchase Receipt",
+	"Purchase Invoice",
+)
 TARGET_BANK_PRINT_FORMATS = {
 	"DI Quotation": "Quotation",
 	"DI Quotation for Lead": "Quotation",
@@ -21,6 +29,9 @@ BANK_FIELD_ANCHORS = {
 	"Sales Order": "delivery_date",
 	"Delivery Note": "posting_date",
 	"Sales Invoice": "due_date",
+	"Purchase Order": "schedule_date",
+	"Purchase Receipt": "posting_date",
+	"Purchase Invoice": "due_date",
 }
 
 
@@ -103,7 +114,7 @@ def ensure_print_bank_account_fields():
 				"module": "Dekure Custom",
 			}
 		]
-		for doctype in SALES_DOCTYPES
+		for doctype in PRINT_BANK_DOCTYPES
 	}
 	custom_fields["Bank Account"] = [
 		{
@@ -129,7 +140,7 @@ def ensure_print_bank_account_fields():
 
 	accounts = ensure_bank_accounts()
 	if accounts.get(INR_ACCOUNT_NO):
-		for doctype in SALES_DOCTYPES:
+		for doctype in PRINT_BANK_DOCTYPES:
 			make_property_setter(
 				doctype,
 				"custom_print_bank_account",
@@ -144,7 +155,7 @@ def ensure_print_bank_account_fields():
 def _ensure_print_bank_account_field_order():
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
-	for doctype in SALES_DOCTYPES:
+	for doctype in PRINT_BANK_DOCTYPES:
 		value = frappe.db.get_value(
 			"Property Setter",
 			{

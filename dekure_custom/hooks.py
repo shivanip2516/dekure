@@ -63,6 +63,15 @@ doc_events = {
     "Sales Invoice": {
         "validate": "dekure_custom.bank_account.validate_print_bank_account",
     },
+    "Purchase Order": {
+        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+    },
+    "Purchase Receipt": {
+        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+    },
+    "Purchase Invoice": {
+        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+    },
     "Employee Checkin": {
         "validate": "dekure_custom.api.validate_checkin",
         "after_insert": "dekure_custom.attendance.process_pwa_punch_attendance",
@@ -119,6 +128,9 @@ doctype_js = {
     "Sales Order": "public/js/bank_account_selection.js",
     "Delivery Note": "public/js/bank_account_selection.js",
     "Sales Invoice": "public/js/bank_account_selection.js",
+    "Purchase Order": "public/js/bank_account_selection.js",
+    "Purchase Receipt": "public/js/bank_account_selection.js",
+    "Purchase Invoice": "public/js/bank_account_selection.js",
 }
 
 doctype_list_js = {
@@ -188,7 +200,7 @@ after_migrate = "dekure_custom.setup.run_after_migrate"
 # app_include_css = "/assets/dekure_custom/css/dekure_custom.css"
 # app_include_js = "/assets/dekure_custom/js/dekure_custom.js"
 app_include_js = [
-    "/assets/dekure_custom/js/expense_claim_notifications.js",
+    "/assets/dekure_custom/js/expense_claim_notifications.js?v=20261211-1",
     "/assets/dekure_custom/js/lead_todo_reminders.js?v=20261204-5",
 ]
 app_include_css = [
