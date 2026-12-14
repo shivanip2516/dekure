@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 
 
-COMPANY = "Dekure Instruments"
+PREFERRED_COMPANY = "Dekure Instruments"
 INR_ACCOUNT_NO = "070927000000206"
 USD_ACCOUNT_NO = "070980600000099"
 ALLOWED_ACCOUNT_NUMBERS = (INR_ACCOUNT_NO, USD_ACCOUNT_NO)
@@ -50,18 +50,64 @@ def _account_specs():
 	}
 
 
+def _get_print_bank_company():
+	"""Resolve the company without assuming a site-specific company name."""
+	if frappe.db.exists("Company", PREFERRED_COMPANY):
+		return PREFERRED_COMPANY
+
+	companies = frappe.get_all("Company", pluck="name", order_by="name asc")
+	return companies[0] if len(companies) == 1 else None
+
+
+def _get_company_account(company, account_name):
+	"""Return the configured leaf Bank/Cash account, never a group or guess."""
+	return frappe.db.get_value(
+		"Account",
+		{
+			"company": company,
+			"account_name": account_name,
+			"account_type": ["in", ["Bank", "Cash"]],
+			"is_group": 0,
+			"disabled": 0,
+		},
+		"name",
+	)
+
+
 def ensure_bank_accounts():
-	"""Create or reuse the two display-only Bank Accounts idempotently."""
-	if not frappe.db.exists("Bank", "Yes Bank"):
-		frappe.get_doc({"doctype": "Bank", "bank_name": "Yes Bank"}).insert(
-			ignore_permissions=True
+	"""Create or reuse configured print Bank Accounts idempotently.
+
+		Bank Account creation is optional for the print-format fields. It is only
+		attempted when the site has an exact, usable company GL account for the
+		configured bank account. This prevents migration from creating an invalid
+		company Bank Account or choosing an unrelated account.
+	"""
+	company = _get_print_bank_company()
+	if not company:
+		frappe.logger("dekure_custom").warning(
+			"Skipping print Bank Account provisioning: no unambiguous company is configured."
 		)
+		return {}
 
 	for account_number, spec in _account_specs().items():
 		name = frappe.db.get_value(
-			"Bank Account", {"bank_account_no": account_number, "company": COMPANY}, "name"
+			"Bank Account", {"bank_account_no": account_number, "company": company}, "name"
 		)
 		if not name:
+			company_account = _get_company_account(company, spec["account_name"])
+			if not company_account:
+				frappe.logger("dekure_custom").warning(
+					"Skipping print Bank Account %s: no matching leaf Bank/Cash account exists for %s.",
+					account_number,
+					company,
+				)
+				continue
+
+			if not frappe.db.exists("Bank", "Yes Bank"):
+				frappe.get_doc({"doctype": "Bank", "bank_name": "Yes Bank"}).insert(
+					ignore_permissions=True
+				)
+
 			bank_account = frappe.get_doc(
 				{
 					"doctype": "Bank Account",
@@ -69,10 +115,9 @@ def ensure_bank_accounts():
 					"bank": "Yes Bank",
 					"bank_account_no": account_number,
 					"branch_code": "000709" if account_number == INR_ACCOUNT_NO else "",
-					"company": COMPANY,
-					# There is no USD Bank GL account in the installed chart.
-					# Keep this display-only account out of accounting configuration.
-					"is_company_account": 0 if account_number == USD_ACCOUNT_NO else 1,
+					"company": company,
+					"account": company_account,
+					"is_company_account": 1,
 				}
 			)
 			bank_account.insert(ignore_permissions=True)
@@ -82,7 +127,7 @@ def ensure_bank_accounts():
 			"Bank Account",
 			name,
 			{
-				"company": COMPANY,
+				"company": company,
 				"custom_ifsc_code": spec["ifsc_code"],
 				"custom_branch_name": spec["branch_name"],
 			},
@@ -92,14 +137,29 @@ def ensure_bank_accounts():
 	return {
 		account_number: frappe.db.get_value(
 			"Bank Account",
-			{"bank_account_no": account_number, "company": COMPANY},
+			{"bank_account_no": account_number, "company": company},
 			"name",
 		)
 		for account_number in ALLOWED_ACCOUNT_NUMBERS
 	}
 
 
-def ensure_print_bank_account_fields():
+def _get_existing_print_bank_accounts():
+	company = _get_print_bank_company()
+	if not company:
+		return {}
+
+	return {
+		account_number: frappe.db.get_value(
+			"Bank Account",
+			{"bank_account_no": account_number, "company": company},
+			"name",
+		)
+		for account_number in ALLOWED_ACCOUNT_NUMBERS
+	}
+
+
+def ensure_print_bank_account_fields(provision_bank_accounts=True):
 	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
@@ -138,7 +198,11 @@ def ensure_print_bank_account_fields():
 		update=True,
 	)
 
-	accounts = ensure_bank_accounts()
+	accounts = (
+		ensure_bank_accounts()
+		if provision_bank_accounts
+		else _get_existing_print_bank_accounts()
+	)
 	if accounts.get(INR_ACCOUNT_NO):
 		for doctype in PRINT_BANK_DOCTYPES:
 			make_property_setter(

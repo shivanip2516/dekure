@@ -219,8 +219,13 @@ def run_after_install():
 
 	ensure_prospect_status_option()
 	ensure_remarks_customizations()
-	ensure_print_bank_account_fields()
+	ensure_print_bank_account_fields(provision_bank_accounts=True)
 
 
 def run_after_migrate():
-	run_after_install()
+	from dekure_custom.overrides.lead import ensure_prospect_status_option
+	from dekure_custom.bank_account import ensure_print_bank_account_fields
+
+	ensure_prospect_status_option()
+	ensure_remarks_customizations()
+	ensure_print_bank_account_fields(provision_bank_accounts=False)
