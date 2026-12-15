@@ -63,6 +63,18 @@ def ensure_lead_customer_layout():
 	frappe.clear_cache(doctype="Lead")
 
 
+def ensure_existing_customer_source():
+	"""Provision the source used by the Existing Customer Lead workflow."""
+	if not frappe.db.exists("DocType", "UTM Source"):
+		return
+	if frappe.db.exists("UTM Source", "Existing Customer"):
+		return
+
+	frappe.get_doc({"doctype": "UTM Source", "name": "Existing Customer"}).insert(
+		ignore_permissions=True
+	)
+
+
 def _primary_contact(customer):
 	name = frappe.db.get_value("Customer", customer, "customer_primary_contact")
 	if name and frappe.db.exists("Contact", name):
