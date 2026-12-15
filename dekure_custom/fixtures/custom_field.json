@@ -591,7 +591,7 @@
     "fieldname": "custom_po_number",
     "fieldtype": "Data",
     "label": "PO Number",
-    "insert_after": "custom_supplier_invoice_no",
+    "insert_after": "supplier",
     "reqd": 0,
     "read_only": 0,
     "module": "Dekure Custom"

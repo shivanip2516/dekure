@@ -36,7 +36,7 @@ def _field_configs():
 				"fieldname": "custom_po_number",
 				"fieldtype": "Data",
 				"label": "PO Number",
-				"insert_after": "posting_date",
+				"insert_after": "supplier",
 			},
 			{
 				"fieldname": "custom_po_date",
@@ -58,7 +58,7 @@ def _field_configs():
 				"fieldname": "custom_po_number",
 				"fieldtype": "Data",
 				"label": "PO Number",
-				"insert_after": "due_date",
+				"insert_after": "supplier",
 			},
 			{
 				"fieldname": "custom_po_date",
@@ -168,18 +168,20 @@ def _sync_field_orders():
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 	sequences = {
-		"Purchase Receipt": ("posting_date", ["custom_po_number", "custom_po_date"]),
-		"Purchase Invoice": (
-			"due_date",
-			[
-				"custom_po_number",
-				"custom_po_date",
-				"custom_purchase_receipt_number",
-				"custom_purchase_receipt_date",
-			],
-		),
+		"Purchase Invoice": {
+			"breaks": ["column_break_6", "column_break1"],
+			"left": ["naming_series", "supplier", "custom_po_number", "custom_po_date", "custom_purchase_receipt_number", "custom_purchase_receipt_date", "supplier_name", "ewaybill", "tax_id", "company"],
+			"middle": ["posting_date", "posting_time", "set_posting_time", "due_date", "custom_print_bank_account"],
+			"right": ["is_paid", "is_return", "is_reverse_charge", "is_boe_applicable", "apply_tds"],
+		},
+		"Purchase Receipt": {
+			"breaks": ["column_break0", "column_break1"],
+			"left": ["naming_series", "supplier", "custom_po_number", "custom_po_date", "supplier_name", "ewaybill", "supplier_delivery_note", "custom_supplier_delivery_note_date", "custom_supplier_invoice_no", "subcontracting_receipt"],
+			"middle": ["posting_date", "posting_time", "set_posting_time", "custom_print_bank_account", "custom_supplier_invoice_date", "custom_supplier_eway_bill_no"],
+			"right": ["company", "apply_putaway_rule", "is_return", "is_reverse_charge", "return_against"],
+		},
 	}
-	for doctype, (anchor, fields) in sequences.items():
+	for doctype, layout in sequences.items():
 		setter = frappe.db.get_value(
 			"Property Setter",
 			{
@@ -196,11 +198,14 @@ def _sync_field_orders():
 			field_order = json.loads(setter.value)
 		except (TypeError, ValueError):
 			continue
-		field_order = [fieldname for fieldname in field_order if fieldname not in fields]
-		if anchor not in field_order:
+		section_name = "custom_remarks_section"
+		if section_name not in field_order:
 			continue
-		position = field_order.index(anchor) + 1
-		field_order[position:position] = fields
+		section_index = field_order.index(section_name)
+		prefix = field_order[:section_index]
+		excluded = set(layout["left"] + layout["middle"] + layout["right"] + layout["breaks"])
+		remaining = [fieldname for fieldname in prefix if fieldname not in excluded]
+		field_order = layout["left"] + [layout["breaks"][0]] + layout["middle"] + [layout["breaks"][1]] + layout["right"] + remaining + field_order[section_index:]
 		make_property_setter(
 			doctype,
 			None,
@@ -209,6 +214,7 @@ def _sync_field_orders():
 			"Data",
 			for_doctype=True,
 		)
+	make_property_setter("Purchase Receipt", "column_break_12", "hidden", 1, "Check")
 
 
 def _date(value):
