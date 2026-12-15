@@ -67,10 +67,10 @@ doc_events = {
         "validate": "dekure_custom.bank_account.validate_print_bank_account",
     },
     "Purchase Receipt": {
-        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+        "validate": "dekure_custom.purchase_references.validate_purchase_document",
     },
     "Purchase Invoice": {
-        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+        "validate": "dekure_custom.purchase_references.validate_purchase_document",
     },
     "Employee Checkin": {
         "validate": "dekure_custom.api.validate_checkin",
@@ -118,10 +118,13 @@ jinja = {
         "dekure_custom.salary_slip.get_paid_leave_days",
         "dekure_custom.salary_slip.get_salary_slip_holiday_breakdown",
         "dekure_custom.bank_account.get_print_bank_details",
+        "dekure_custom.purchase_references.get_print_purchase_references",
     ],
 }
 
 doctype_js = {
+	"Maintenance Schedule": "public/js/maintenance_schedule.js",
+	"Lead": "public/js/lead_customer.js",
     "Employee Checkin": "public/js/employee_checkin.js",
     "Compensatory Leave Request": "public/js/compensatory_leave_request.js",
     "Quotation": "public/js/bank_account_selection.js",
@@ -161,6 +164,7 @@ after_request = ["dekure_custom.pwa_calendar.inject_attendance_calendar_script"]
 
 override_doctype_class = {
 	"Attendance Request": "dekure_custom.attendance_request.DekureAttendanceRequest",
+	"Maintenance Schedule": "dekure_custom.maintenance_schedule.DekureMaintenanceSchedule",
 }
 
 extend_doctype_class = {
