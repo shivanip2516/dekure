@@ -93,7 +93,15 @@ def update_quotation_id_with_suffix(doc, method=None):
 		doc.name = new_name
 		return
 
+	# The rename is intentionally limited to a persisted draft and still uses
+	# the caller's normal write permission. ``force`` only overrides the
+	# standard DocType ``allow_rename`` flag for this suffix operation.
+	persisted_docstatus = frappe.db.get_value("Quotation", doc.name, "docstatus")
+	if persisted_docstatus is None or int(persisted_docstatus) != 0:
+		frappe.throw(_("Only Draft Quotations can have their ID suffix changed."))
+	doc.check_permission("write")
+
 	frappe.rename_doc(
-		"Quotation", doc.name, new_name, ignore_permissions=True, show_alert=False, rebuild_search=False
+		"Quotation", doc.name, new_name, force=True, show_alert=False, rebuild_search=False
 	)
 	doc.name = new_name
