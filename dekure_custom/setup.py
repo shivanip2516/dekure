@@ -219,6 +219,7 @@ def run_after_install():
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
+	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
 	ensure_lead_customer_layout()
@@ -226,6 +227,7 @@ def run_after_install():
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
 	ensure_print_bank_account_fields(provision_bank_accounts=True)
+	ensure_quotation_id_suffix_field()
 
 
 def run_after_migrate():
@@ -234,6 +236,7 @@ def run_after_migrate():
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
+	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
 	ensure_lead_customer_layout()
@@ -241,3 +244,4 @@ def run_after_migrate():
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
 	ensure_print_bank_account_fields(provision_bank_accounts=False)
+	ensure_quotation_id_suffix_field()

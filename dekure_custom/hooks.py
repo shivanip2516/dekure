@@ -51,7 +51,10 @@ doc_events = {
         "on_update": "dekure_custom.api.link_pwa_expense_row_attachments",
     },
     "Quotation": {
-        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+        "validate": [
+            "dekure_custom.bank_account.validate_print_bank_account",
+            "dekure_custom.quotation_id.update_quotation_id_with_suffix",
+        ],
         "on_update": "dekure_custom.events.quotation.update_lead_on_creation"
     },
     "Sales Order": {

@@ -1,4 +1,16 @@
-[
+[{
+        "doctype": "Custom Field",
+        "name": "Quotation-custom_quotation_id_suffix",
+        "dt": "Quotation",
+        "fieldname": "custom_quotation_id_suffix",
+        "fieldtype": "Data",
+        "label": "Quotation ID Suffix",
+        "insert_after": "valid_till",
+        "reqd": 0,
+        "read_only": 0,
+        "allow_on_submit": 0,
+        "module": "Dekure Custom"
+    },
     {
         "doctype": "Custom Field",
         "name": "Quotation-remark",
