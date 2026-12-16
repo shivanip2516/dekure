@@ -1,10 +1,6 @@
 (function () {
 	"use strict";
 
-	function esc(value) {
-		return frappe.utils.escape_html(value == null ? "" : String(value));
-	}
-
 	function openVisitDialog(frm) {
 		frappe.call({
 			method: "dekure_custom.maintenance_schedule.get_pending_visit_rows",
@@ -16,40 +12,71 @@
 					return;
 				}
 
-				const byItem = {};
-				rows.forEach((row) => (byItem[row.item_name] ||= []).push(row));
-				const tableRows = rows
-					.map(function (row) {
-						const options = byItem[row.item_name]
-							.map(
-								(option) =>
-									`<option value="${esc(option.id)}" ${option.id === row.id ? "selected" : ""}>${esc(option.scheduled_date_label)}${option.serial_no ? ` — ${esc(option.serial_no)}` : ""}</option>`
-							)
-							.join("");
-						return `<tr>
-							<td><input type="checkbox" class="dekure-visit-row" data-row="${esc(row.id)}"></td>
-							<td>${esc(row.item_name)}${row.item_code ? `<div class="text-muted small">${esc(row.item_code)}</div>` : ""}${row.serial_no ? `<div class="text-muted small">${esc(row.serial_no)}</div>` : ""}</td>
-							<td><select class="form-control form-control-sm dekure-visit-date" data-row="${esc(row.id)}">${options}</select></td>
-						</tr>`;
-					})
-					.join("");
+				const tableData = rows.map(function (row) {
+					return {
+						name: row.id,
+						item_name: row.item_name,
+						item_code: row.item_code,
+						serial_no: row.serial_no,
+						scheduled_date: row.scheduled_date,
+						__checked: 0,
+					};
+				});
 
 				const dialog = new frappe.ui.Dialog({
 					title: __("Enter Visit Details"),
+					size: "extra-large",
 					fields: [
 						{
-							fieldtype: "HTML",
+							fieldtype: "Check",
+							fieldname: "select_all",
+							label: __("Select All"),
+						},
+						{
+							fieldtype: "Table",
 							fieldname: "visit_rows",
-							options: `<div class="mb-2"><label><input type="checkbox" class="dekure-visit-select-all"> ${__("Select All")}</label></div><div class="table-responsive"><table class="table table-bordered"><thead><tr><th></th><th>${__("Item Name")}</th><th>${__("Scheduled Date")}</th></tr></thead><tbody>${tableRows}</tbody></table></div>`,
+							label: __("Scheduled Activities"),
+							data: tableData,
+							cannot_add_rows: true,
+							cannot_delete_rows: true,
+							in_place_edit: false,
+							fields: [
+								{
+									fieldtype: "Data",
+									fieldname: "item_name",
+									label: __("Item Name"),
+									in_list_view: 1,
+									read_only: 1,
+								},
+								{
+									fieldtype: "Data",
+									fieldname: "item_code",
+									label: __("Item Code"),
+									in_list_view: 1,
+									read_only: 1,
+								},
+								{
+									fieldtype: "Data",
+									fieldname: "serial_no",
+									label: __("Serial Number"),
+									in_list_view: 1,
+									read_only: 1,
+								},
+								{
+									fieldtype: "Date",
+									fieldname: "scheduled_date",
+									label: __("Scheduled Date"),
+									in_list_view: 1,
+									read_only: 1,
+								},
+							],
 						},
 					],
 					primary_action_label: __("Create Visit"),
 					primary_action: function () {
-						const selected = [];
-						dialog.$wrapper.find(".dekure-visit-row:checked").each(function () {
-							const row = dialog.$wrapper.find(`.dekure-visit-date[data-row="${CSS.escape(this.dataset.row)}"]`).val();
-							if (row) selected.push(row);
-						});
+						const selected = dialog.fields_dict.visit_rows.grid
+							.get_selected_children()
+							.map((row) => row.name);
 						if (!selected.length) {
 							frappe.msgprint(__("Select at least one scheduled item."));
 							return;
@@ -67,8 +94,17 @@
 						});
 					},
 				});
-				dialog.$wrapper.on("change", ".dekure-visit-select-all", function () {
-					dialog.$wrapper.find(".dekure-visit-row").prop("checked", this.checked);
+				const grid = dialog.fields_dict.visit_rows.grid;
+				dialog.fields_dict.select_all.$input.on("change", function () {
+					grid.data.forEach((row) => (row.__checked = this.checked ? 1 : 0));
+					grid.refresh();
+				});
+				grid.wrapper.on("click", ".grid-row-check", function () {
+					setTimeout(function () {
+						const allSelected =
+							grid.data.length > 0 && grid.get_selected_children().length === grid.data.length;
+						dialog.fields_dict.select_all.$input.prop("checked", allSelected);
+					}, 0);
 				});
 				dialog.show();
 			},

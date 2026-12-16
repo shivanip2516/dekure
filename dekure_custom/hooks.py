@@ -135,8 +135,10 @@ doctype_js = {
     "Delivery Note": "public/js/bank_account_selection.js",
     "Sales Invoice": "public/js/bank_account_selection.js",
     "Purchase Order": "public/js/bank_account_selection.js",
-    "Purchase Receipt": "public/js/bank_account_selection.js",
-    "Purchase Invoice": "public/js/bank_account_selection.js",
+    "Purchase Receipt": ["public/js/bank_account_selection.js", "public/js/serial_batch_button.js"],
+    "Purchase Invoice": ["public/js/bank_account_selection.js", "public/js/serial_batch_button.js"],
+    "Stock Entry": "public/js/serial_batch_button.js",
+    "Stock Reconciliation": "public/js/serial_batch_button.js",
 }
 
 doctype_list_js = {
