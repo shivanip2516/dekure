@@ -72,6 +72,8 @@ def update_quotation_id_with_suffix(doc, method=None):
 
 	if suffix is not None and not isinstance(suffix, str):
 		suffix = str(suffix)
+	if isinstance(suffix, str) and not suffix.strip():
+		suffix = ""
 
 	base_name = doc.name
 	if old_suffix:
@@ -105,3 +107,8 @@ def update_quotation_id_with_suffix(doc, method=None):
 		"Quotation", doc.name, new_name, force=True, show_alert=False, rebuild_search=False
 	)
 	doc.name = new_name
+	# rename_doc updates child rows in MariaDB, while this document instance
+	# still contains the old parent value. Synchronize it before save() writes
+	# the existing child rows back, otherwise they become orphaned from the new
+	# Quotation name and disappear after reload.
+	doc.set_parent_in_children()
