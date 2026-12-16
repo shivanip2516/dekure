@@ -75,6 +75,25 @@ def ensure_existing_customer_source():
 	)
 
 
+def ensure_lead_customer_dependency():
+	"""Keep From Customer visibility synchronized on every compatible site."""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	meta = frappe.get_meta("Lead", cached=False)
+	if not meta.has_field("utm_source") or not meta.has_field("customer"):
+		return
+
+	make_property_setter(
+		"Lead",
+		"customer",
+		"depends_on",
+		"eval:doc.utm_source == 'Existing Customer'",
+		"Data",
+	)
+	make_property_setter("Lead", "customer", "hidden", 0, "Check")
+	frappe.clear_cache(doctype="Lead")
+
+
 def _primary_contact(customer):
 	name = frappe.db.get_value("Customer", customer, "customer_primary_contact")
 	if name and frappe.db.exists("Contact", name):

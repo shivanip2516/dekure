@@ -219,12 +219,14 @@ def run_after_install():
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.lead_customer import ensure_existing_customer_source
+	from dekure_custom.lead_customer import ensure_lead_customer_dependency
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
 	ensure_lead_customer_layout()
 	ensure_existing_customer_source()
+	ensure_lead_customer_dependency()
 	ensure_serial_selector_customization()
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
@@ -238,12 +240,14 @@ def run_after_migrate():
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.lead_customer import ensure_existing_customer_source
+	from dekure_custom.lead_customer import ensure_lead_customer_dependency
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
 	ensure_lead_customer_layout()
 	ensure_existing_customer_source()
+	ensure_lead_customer_dependency()
 	ensure_serial_selector_customization()
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
