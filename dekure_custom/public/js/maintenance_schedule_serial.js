@@ -1,9 +1,19 @@
 (function () {
 	"use strict";
 
+	function setSerialQuery(frm) {
+		frm.set_query("custom_serial_no", "items", function (doc, cdt, cdn) {
+			const row = locals[cdt][cdn];
+			return {
+				query: "dekure_custom.maintenance_schedule.serial_no_query",
+				filters: { item_code: row.item_code, customer: doc.customer },
+			};
+		});
+	}
+
 	function openVisitDialog(frm) {
 		frappe.call({
-			method: "dekure_custom.maintenance_schedule.get_pending_visit_rows",
+			method: "dekure_custom.service_items.get_pending_visit_rows",
 			args: { source_name: frm.doc.name },
 			callback: function (response) {
 				const rows = response.message || [];
@@ -12,63 +22,32 @@
 					return;
 				}
 
-				const tableData = rows.map(function (row) {
-					return {
-						name: row.id,
-						item_name: row.item_name,
-						item_code: row.item_code,
-						serial_no: row.serial_no,
-						scheduled_date: row.scheduled_date,
-						__checked: 0,
-					};
-				});
-
 				const dialog = new frappe.ui.Dialog({
 					title: __("Enter Visit Details"),
 					size: "extra-large",
 					fields: [
-						{
-							fieldtype: "Check",
-							fieldname: "select_all",
-							label: __("Select All"),
-						},
+						{ fieldtype: "Check", fieldname: "select_all", label: __("Select All") },
 						{
 							fieldtype: "Table",
 							fieldname: "visit_rows",
 							label: __("Scheduled Activities"),
-							data: tableData,
+							data: rows.map((row) => ({
+								name: row.id,
+								detail_reference: row.detail_reference,
+								item_name: row.item_name,
+								service_item: row.service_item || "",
+								serial_no: row.serial_no,
+								scheduled_date: row.scheduled_date,
+								__checked: 0,
+							})),
 							cannot_add_rows: true,
 							cannot_delete_rows: true,
 							in_place_edit: false,
 							fields: [
-								{
-									fieldtype: "Data",
-									fieldname: "item_name",
-									label: __("Item Name"),
-									in_list_view: 1,
-									read_only: 1,
-								},
-								{
-									fieldtype: "Data",
-									fieldname: "item_code",
-									label: __("Item Code"),
-									in_list_view: 1,
-									read_only: 1,
-								},
-								{
-									fieldtype: "Data",
-									fieldname: "serial_no",
-									label: __("Serial Number"),
-									in_list_view: 1,
-									read_only: 1,
-								},
-								{
-									fieldtype: "Date",
-									fieldname: "scheduled_date",
-									label: __("Scheduled Date"),
-									in_list_view: 1,
-									read_only: 1,
-								},
+								{ fieldtype: "Data", fieldname: "item_name", label: __("Item Name"), in_list_view: 1, read_only: 1 },
+								{ fieldtype: "Data", fieldname: "service_item", label: __("Service Item"), in_list_view: 1, read_only: 1 },
+								{ fieldtype: "Data", fieldname: "serial_no", label: __("Serial Number"), in_list_view: 1, read_only: 1 },
+								{ fieldtype: "Date", fieldname: "scheduled_date", label: __("Scheduled Date"), in_list_view: 1, read_only: 1 },
 							],
 						},
 					],
@@ -82,7 +61,7 @@
 							return;
 						}
 						frappe.call({
-							method: "dekure_custom.maintenance_schedule.make_maintenance_visit_multiple",
+							method: "dekure_custom.service_items.make_maintenance_visit_multiple",
 							args: { source_name: frm.doc.name, selected_rows: JSON.stringify(selected) },
 							callback: function (result) {
 								if (!result.exc) {
@@ -101,23 +80,12 @@
 				});
 				grid.wrapper.on("click", ".grid-row-check", function () {
 					setTimeout(function () {
-						const allSelected =
-							grid.data.length > 0 && grid.get_selected_children().length === grid.data.length;
+						const allSelected = grid.data.length > 0 && grid.get_selected_children().length === grid.data.length;
 						dialog.fields_dict.select_all.$input.prop("checked", allSelected);
 					}, 0);
 				});
 				dialog.show();
 			},
-		});
-	}
-
-	function setSerialQuery(frm) {
-		frm.set_query("custom_serial_no", "items", function (doc, cdt, cdn) {
-			const row = locals[cdt][cdn];
-			return {
-				query: "dekure_custom.maintenance_schedule.serial_no_query",
-				filters: { item_code: row.item_code, customer: doc.customer },
-			};
 		});
 	}
 
@@ -134,7 +102,7 @@
 		refresh: function (frm) {
 			if (frm.doc.docstatus !== 1) return;
 			frm.page.remove_inner_button(__("Maintenance Visit"), __("Create"));
-			if (frm.doc.schedules.some((row) => row.completion_status === "Pending")) {
+			if ((frm.doc.schedules || []).some((row) => row.completion_status === "Pending")) {
 				frm.add_custom_button(__("Maintenance Visit"), () => openVisitDialog(frm), __("Create"));
 			}
 		},

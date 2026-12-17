@@ -214,20 +214,23 @@ def ensure_purchase_order_remarks_field():
 
 
 def run_after_install():
-	from dekure_custom.overrides.lead import ensure_prospect_status_option
+	from dekure_custom.overrides.lead import ensure_lead_status_editable, ensure_prospect_status_option
 	from dekure_custom.bank_account import ensure_print_bank_account_fields
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.lead_customer import ensure_existing_customer_source
 	from dekure_custom.lead_customer import ensure_lead_customer_dependency
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
+	from dekure_custom.service_items import ensure_service_item_fields
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
+	ensure_lead_status_editable()
 	ensure_lead_customer_layout()
 	ensure_existing_customer_source()
 	ensure_lead_customer_dependency()
 	ensure_serial_selector_customization()
+	ensure_service_item_fields()
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
 	ensure_print_bank_account_fields(provision_bank_accounts=True)
@@ -235,20 +238,23 @@ def run_after_install():
 
 
 def run_after_migrate():
-	from dekure_custom.overrides.lead import ensure_prospect_status_option
+	from dekure_custom.overrides.lead import ensure_lead_status_editable, ensure_prospect_status_option
 	from dekure_custom.bank_account import ensure_print_bank_account_fields
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.lead_customer import ensure_existing_customer_source
 	from dekure_custom.lead_customer import ensure_lead_customer_dependency
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
+	from dekure_custom.service_items import ensure_service_item_fields
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
+	ensure_lead_status_editable()
 	ensure_lead_customer_layout()
 	ensure_existing_customer_source()
 	ensure_lead_customer_dependency()
 	ensure_serial_selector_customization()
+	ensure_service_item_fields()
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
 	ensure_print_bank_account_fields(provision_bank_accounts=False)

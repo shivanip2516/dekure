@@ -66,6 +66,12 @@ doc_events = {
     "Sales Invoice": {
         "validate": "dekure_custom.bank_account.validate_print_bank_account",
     },
+    "Maintenance Schedule": {
+        "before_validate": "dekure_custom.service_items.validate_service_fields",
+    },
+    "Maintenance Visit": {
+        "before_validate": "dekure_custom.service_items.validate_service_fields",
+    },
     "Purchase Order": {
         "validate": "dekure_custom.bank_account.validate_print_bank_account",
     },
@@ -126,14 +132,15 @@ jinja = {
 }
 
 doctype_js = {
-	"Maintenance Schedule": "public/js/maintenance_schedule.js",
+	"Maintenance Schedule": ["public/js/maintenance_schedule_serial.js", "public/js/service_item_fields.js"],
 	"Lead": "public/js/lead_customer.js",
     "Employee Checkin": "public/js/employee_checkin.js",
     "Compensatory Leave Request": "public/js/compensatory_leave_request.js",
     "Quotation": "public/js/bank_account_selection.js",
-    "Sales Order": "public/js/bank_account_selection.js",
+    "Sales Order": ["public/js/bank_account_selection.js", "public/js/service_item_fields.js"],
     "Delivery Note": "public/js/bank_account_selection.js",
-    "Sales Invoice": "public/js/bank_account_selection.js",
+    "Sales Invoice": ["public/js/bank_account_selection.js", "public/js/service_item_fields.js"],
+    "Maintenance Visit": "public/js/service_item_fields.js",
     "Purchase Order": "public/js/bank_account_selection.js",
     "Purchase Receipt": ["public/js/bank_account_selection.js", "public/js/serial_batch_button.js"],
     "Purchase Invoice": ["public/js/bank_account_selection.js", "public/js/serial_batch_button.js"],
@@ -170,6 +177,7 @@ after_request = ["dekure_custom.pwa_calendar.inject_attendance_calendar_script"]
 override_doctype_class = {
 	"Attendance Request": "dekure_custom.attendance_request.DekureAttendanceRequest",
 	"Maintenance Schedule": "dekure_custom.maintenance_schedule.DekureMaintenanceSchedule",
+	"Maintenance Visit": "dekure_custom.maintenance_visit.DekureMaintenanceVisit",
 }
 
 extend_doctype_class = {

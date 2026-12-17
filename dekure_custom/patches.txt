@@ -12,3 +12,5 @@ dekure_custom.patches.v1_0.add_purchase_receipt_supplier_fields
 dekure_custom.patches.v1_0.update_purchase_receipt_supplier_field_layout
 dekure_custom.patches.v1_0.ensure_purchase_order_remarks_field
 dekure_custom.patches.v1_0.standardize_remarks_fields
+dekure_custom.patches.v1_0.hide_maintenance_visit_service_quantity
+dekure_custom.patches.v1_0.restrict_service_item_to_schedule

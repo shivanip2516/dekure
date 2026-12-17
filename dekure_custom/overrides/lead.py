@@ -50,6 +50,20 @@ def ensure_prospect_status_option():
 		make_property_setter("Lead", "status", "options", updated_options, "Text")
 
 
+def ensure_lead_status_editable():
+	"""Keep the standard Lead status dropdown manually editable.
+
+	This only synchronizes the field property; automatic status updates remain
+	controlled by their existing document-event handlers.
+	"""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	if not frappe.get_meta("Lead", cached=False).has_field("status"):
+		return
+
+	make_property_setter("Lead", "status", "read_only", 0, "Check")
+
+
 def update_prospect_lead_status(doc, method=None):
 	"""Only new links may promote pre-sales Leads; existing links respect manual edits."""
 	previous = doc.get_doc_before_save()
