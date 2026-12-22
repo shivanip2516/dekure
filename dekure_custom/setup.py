@@ -3,6 +3,27 @@ import json
 import frappe
 
 
+def ensure_optional_transaction_dates():
+	"""Make only order date fields optional; retain other mandatory fields."""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	for doctype, fieldname in (
+		("Sales Order", "delivery_date"),
+		("Sales Order Item", "delivery_date"),
+		("Purchase Order", "schedule_date"),
+		("Purchase Order Item", "schedule_date"),
+	):
+		if not frappe.db.exists("DocType", doctype):
+			continue
+		setter = make_property_setter(doctype, fieldname, "reqd", 0, "Check")
+		setter_name = getattr(setter, "name", setter)
+		if setter_name:
+			frappe.db.set_value(
+				"Property Setter", setter_name, "module", "Dekure Custom", update_modified=False
+			)
+		frappe.clear_cache(doctype=doctype)
+
+
 REMARK_CONFIGS = {
 	"Quotation": {"fieldname": "remark", "section": "custom_remarks_section"},
 	"Sales Order": {"fieldname": "remark", "section": "custom_remarks_section"},
@@ -214,6 +235,7 @@ def ensure_purchase_order_remarks_field():
 
 
 def run_after_install():
+	ensure_optional_transaction_dates()
 	from dekure_custom.overrides.lead import ensure_lead_status_editable, ensure_prospect_status_option
 	from dekure_custom.bank_account import ensure_print_bank_account_fields
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
@@ -238,6 +260,7 @@ def run_after_install():
 
 
 def run_after_migrate():
+	ensure_optional_transaction_dates()
 	from dekure_custom.overrides.lead import ensure_lead_status_editable, ensure_prospect_status_option
 	from dekure_custom.bank_account import ensure_print_bank_account_fields
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields

@@ -178,6 +178,8 @@ override_doctype_class = {
 	"Attendance Request": "dekure_custom.attendance_request.DekureAttendanceRequest",
 	"Maintenance Schedule": "dekure_custom.maintenance_schedule.DekureMaintenanceSchedule",
 	"Maintenance Visit": "dekure_custom.maintenance_visit.DekureMaintenanceVisit",
+	"Sales Order": "dekure_custom.optional_transaction_dates.DekureSalesOrderDateMixin",
+	"Purchase Order": "dekure_custom.optional_transaction_dates.DekurePurchaseOrderDateMixin",
 }
 
 extend_doctype_class = {
