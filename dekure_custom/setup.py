@@ -15,12 +15,13 @@ def ensure_optional_transaction_dates():
 	):
 		if not frappe.db.exists("DocType", doctype):
 			continue
-		setter = make_property_setter(doctype, fieldname, "reqd", 0, "Check")
-		setter_name = getattr(setter, "name", setter)
-		if setter_name:
-			frappe.db.set_value(
-				"Property Setter", setter_name, "module", "Dekure Custom", update_modified=False
-			)
+		for property_name, value, property_type in (("reqd", 0, "Check"), ("mandatory_depends_on", "", "Data")):
+			setter = make_property_setter(doctype, fieldname, property_name, value, property_type)
+			setter_name = getattr(setter, "name", setter)
+			if setter_name:
+				frappe.db.set_value(
+					"Property Setter", setter_name, "module", "Dekure Custom", update_modified=False
+				)
 		frappe.clear_cache(doctype=doctype)
 
 

@@ -137,7 +137,11 @@ doctype_js = {
     "Employee Checkin": "public/js/employee_checkin.js",
     "Compensatory Leave Request": "public/js/compensatory_leave_request.js",
     "Quotation": "public/js/bank_account_selection.js",
-    "Sales Order": ["public/js/bank_account_selection.js", "public/js/service_item_fields.js"],
+	"Sales Order": [
+		"public/js/optional_transaction_dates.js",
+		"public/js/bank_account_selection.js",
+		"public/js/service_item_fields.js",
+	],
     "Delivery Note": "public/js/bank_account_selection.js",
     "Sales Invoice": ["public/js/bank_account_selection.js", "public/js/service_item_fields.js"],
     "Maintenance Visit": "public/js/service_item_fields.js",
