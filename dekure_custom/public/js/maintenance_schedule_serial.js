@@ -38,6 +38,7 @@
 								service_item: row.service_item || "",
 								serial_no: row.serial_no,
 								scheduled_date: row.scheduled_date,
+								status: row.status || "Active",
 								__checked: 0,
 							})),
 							cannot_add_rows: true,
@@ -48,6 +49,7 @@
 								{ fieldtype: "Data", fieldname: "service_item", label: __("Service Item"), in_list_view: 1, read_only: 1 },
 								{ fieldtype: "Data", fieldname: "serial_no", label: __("Serial Number"), in_list_view: 1, read_only: 1 },
 								{ fieldtype: "Date", fieldname: "scheduled_date", label: __("Scheduled Date"), in_list_view: 1, read_only: 1 },
+								{ fieldtype: "Data", fieldname: "status", label: __("Status"), in_list_view: 1, read_only: 1 },
 							],
 						},
 					],
@@ -74,8 +76,16 @@
 					},
 				});
 				const grid = dialog.fields_dict.visit_rows.grid;
+				grid.wrapper.on("click", ".grid-row-check", function () {
+					const row = $(this).closest(".grid-row").data("grid_row")?.doc;
+					if (row?.status === "Returned") {
+						row.__checked = 0;
+						$(this).prop("checked", false);
+						frappe.show_alert({ message: __("Returned items cannot be scheduled for a new Maintenance Visit."), indicator: "orange" });
+					}
+				});
 				dialog.fields_dict.select_all.$input.on("change", function () {
-					grid.data.forEach((row) => (row.__checked = this.checked ? 1 : 0));
+					grid.data.forEach((row) => (row.__checked = this.checked && row.status !== "Returned" ? 1 : 0));
 					grid.refresh();
 				});
 				grid.wrapper.on("click", ".grid-row-check", function () {
@@ -100,6 +110,17 @@
 			frm.refresh_field("items");
 		},
 		refresh: function (frm) {
+			if (frm.doc.docstatus === 0) {
+				frm.add_custom_button(__("Sales Invoice"), function () {
+					erpnext.utils.map_current_doc({
+						method: "dekure_custom.maintenance_schedule.make_maintenance_schedule_from_sales_invoice",
+						source_doctype: "Sales Invoice",
+						target: frm,
+						setters: { customer: frm.doc.customer || undefined },
+						get_query_filters: { docstatus: 1, is_return: 0 },
+					});
+				}, __("Get Items From"));
+			}
 			if (frm.doc.docstatus !== 1) return;
 			frm.page.remove_inner_button(__("Maintenance Visit"), __("Create"));
 			if ((frm.doc.schedules || []).some((row) => row.completion_status === "Pending")) {

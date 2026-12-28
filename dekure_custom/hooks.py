@@ -62,9 +62,17 @@ doc_events = {
     },
     "Delivery Note": {
         "validate": "dekure_custom.bank_account.validate_print_bank_account",
+		"on_submit": "dekure_custom.maintenance_lifecycle.on_delivery_note_submit",
+		"on_cancel": "dekure_custom.maintenance_lifecycle.on_delivery_note_cancel",
     },
     "Sales Invoice": {
-        "validate": "dekure_custom.bank_account.validate_print_bank_account",
+        "before_validate": "dekure_custom.serial_traceability.populate_sales_invoice_serials",
+        "validate": [
+            "dekure_custom.bank_account.validate_print_bank_account",
+            "dekure_custom.maintenance_lifecycle.validate_replacement_invoice",
+        ],
+        "on_submit": "dekure_custom.maintenance_lifecycle.on_sales_invoice_submit",
+        "on_cancel": "dekure_custom.maintenance_lifecycle.on_sales_invoice_cancel",
     },
     "Maintenance Schedule": {
         "before_validate": "dekure_custom.service_items.validate_service_fields",
@@ -89,7 +97,10 @@ doc_events = {
         "before_insert": "dekure_custom.notifications.classify_pwa_notification",
     },
     "ToDo": {
-        "validate": "dekure_custom.overrides.crm_activities.set_todo_completion_timestamp",
+        "validate": [
+            "dekure_custom.overrides.crm_activities.set_todo_completion_timestamp",
+            "dekure_custom.lead_task.validate_lead_task",
+        ],
     },
     "Compensatory Leave Request": {
         "validate": "dekure_custom.comp_off.prepare_pwa_comp_off",
@@ -133,7 +144,7 @@ jinja = {
 
 doctype_js = {
 	"Maintenance Schedule": ["public/js/maintenance_schedule_serial.js", "public/js/service_item_fields.js"],
-	"Lead": "public/js/lead_customer.js",
+    "Lead": ["public/js/lead_customer.js", "public/js/lead_task.js"],
     "Employee Checkin": "public/js/employee_checkin.js",
     "Compensatory Leave Request": "public/js/compensatory_leave_request.js",
     "Quotation": "public/js/bank_account_selection.js",
@@ -141,9 +152,14 @@ doctype_js = {
 		"public/js/optional_transaction_dates.js",
 		"public/js/bank_account_selection.js",
 		"public/js/service_item_fields.js",
+		"public/js/replacement_delivery_note.js",
 	],
     "Delivery Note": "public/js/bank_account_selection.js",
-    "Sales Invoice": ["public/js/bank_account_selection.js", "public/js/service_item_fields.js"],
+    "Sales Invoice": [
+        "public/js/bank_account_selection.js",
+        "public/js/service_item_fields.js",
+		"public/js/credit_note_delivery_note.js",
+    ],
     "Maintenance Visit": "public/js/service_item_fields.js",
     "Purchase Order": "public/js/bank_account_selection.js",
     "Purchase Receipt": ["public/js/bank_account_selection.js", "public/js/serial_batch_button.js"],
@@ -162,6 +178,10 @@ page_js = {
 }
 
 override_whitelisted_methods = {
+	"erpnext.selling.doctype.sales_order.sales_order.make_maintenance_schedule": "dekure_custom.maintenance_schedule.make_maintenance_schedule_from_sales_order",
+	"erpnext.accounts.doctype.sales_invoice.sales_invoice.make_maintenance_schedule": "dekure_custom.maintenance_schedule.make_maintenance_schedule_from_sales_invoice",
+	"erpnext.stock.doctype.delivery_note.delivery_note.make_sales_invoice": "dekure_custom.serial_traceability.make_sales_invoice_from_delivery_note",
+	"erpnext.maintenance.doctype.maintenance_schedule.maintenance_schedule.make_maintenance_visit": "dekure_custom.maintenance_schedule.make_maintenance_visit_from_schedule",
     "crm.api.activities.get_activities": "dekure_custom.overrides.crm_activities.get_activities",
     "erpnext.crm.utils.get_open_activities": "dekure_custom.overrides.crm_activities.get_open_activities",
     "frappe.desk.reportview.export_query": "dekure_custom.expense_claim_export.export_query",

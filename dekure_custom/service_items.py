@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
+from frappe.utils import cint
 
 
 SERVICE_ITEM_GROUP = "Services"
@@ -18,6 +19,36 @@ SERVICE_FIELD_CONFIGS = {
 			"insert_after": "item_code",
 			"module": "Dekure Custom",
 		},
+		{
+			"fieldname": "custom_sales_order_item",
+			"fieldtype": "Link",
+			"label": "Sales Order Item",
+			"options": "Sales Order Item",
+			"insert_after": "sales_order",
+			"hidden": 1,
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_sales_invoice",
+			"fieldtype": "Link",
+			"label": "Sales Invoice",
+			"options": "Sales Invoice",
+			"insert_after": "custom_sales_order_item",
+			"hidden": 1,
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_sales_invoice_item",
+			"fieldtype": "Link",
+			"label": "Sales Invoice Item",
+			"options": "Sales Invoice Item",
+			"insert_after": "custom_sales_invoice",
+			"hidden": 1,
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
 	],
 	"Maintenance Schedule Detail": [
 		{
@@ -26,6 +57,35 @@ SERVICE_FIELD_CONFIGS = {
 			"label": "Service Item",
 			"options": "Item",
 			"insert_after": "item_code",
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_return_status",
+			"fieldtype": "Select",
+			"label": "Maintenance Status",
+			"options": "Active\nReturned",
+			"default": "Active",
+			"insert_after": "completion_status",
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_sales_order_item",
+			"fieldtype": "Link",
+			"label": "Sales Order Item",
+			"options": "Sales Order Item",
+			"insert_after": "item_reference",
+			"hidden": 1,
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_source_sales_invoice_item",
+			"fieldtype": "Link",
+			"label": "Sales Invoice Item",
+			"options": "Sales Invoice Item",
+			"insert_after": "custom_source_sales_invoice",
+			"hidden": 1,
 			"read_only": 1,
 			"module": "Dekure Custom",
 		},
@@ -67,6 +127,14 @@ SERVICE_FIELD_CONFIGS = {
 			"module": "Dekure Custom",
 		},
 		{
+			"fieldname": "custom_is_chargeable",
+			"fieldtype": "Check",
+			"label": "Chargeable",
+			"default": 1,
+			"insert_after": "custom_maintained_serial_no",
+			"module": "Dekure Custom",
+		},
+		{
 			"fieldname": "custom_schedule_service",
 			"fieldtype": "Data",
 			"label": "Schedule Service",
@@ -94,8 +162,38 @@ SERVICE_FIELD_CONFIGS = {
 			"read_only": 1,
 			"module": "Dekure Custom",
 		},
+		{
+			"fieldname": "custom_source_sales_invoice",
+			"fieldtype": "Link",
+			"label": "Source Sales Invoice",
+			"options": "Sales Invoice",
+			"insert_after": "custom_sales_order_item",
+			"hidden": 1,
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_source_sales_invoice_item",
+			"fieldtype": "Link",
+			"label": "Source Sales Invoice Item",
+			"options": "Sales Invoice Item",
+			"insert_after": "custom_source_sales_invoice",
+			"hidden": 1,
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
 	],
 	"Sales Invoice Item": [
+		{
+			"fieldname": "custom_delivered_serial_nos",
+			"fieldtype": "Small Text",
+			"label": "Delivered Serial Numbers",
+			"insert_after": "serial_no",
+			"in_list_view": 1,
+			"columns": 2,
+			"read_only": 1,
+			"module": "Dekure Custom",
+		},
 		{
 			"fieldname": "custom_maintained_item",
 			"fieldtype": "Link",
@@ -177,6 +275,38 @@ SERVICE_FIELD_CONFIGS = {
 			"module": "Dekure Custom",
 		},
 	],
+	"Delivery Note Item": [
+		{
+			"fieldname": "custom_source_credit_note", "fieldtype": "Link", "label": "Source Credit Note",
+			"options": "Sales Invoice", "insert_after": "si_detail", "hidden": 1, "read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_return_delivery_note", "fieldtype": "Link", "label": "Return Delivery Note",
+			"options": "Delivery Note", "insert_after": "custom_source_credit_note", "hidden": 1, "read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_original_sales_invoice", "fieldtype": "Link", "label": "Original Sales Invoice",
+			"options": "Sales Invoice", "insert_after": "custom_return_delivery_note", "hidden": 1, "read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_returned_serial_no", "fieldtype": "Link", "label": "Returned Serial No",
+			"options": "Serial No", "insert_after": "custom_original_sales_invoice", "hidden": 1, "read_only": 1,
+			"module": "Dekure Custom",
+		},
+	],
+	"Sales Invoice": [
+		{
+			"fieldname": "custom_replacement_against",
+			"fieldtype": "Link",
+			"label": "Replacement Against",
+			"options": "Sales Invoice",
+			"insert_after": "return_against",
+			"module": "Dekure Custom",
+		},
+	],
 }
 
 TEXT_PROPERTIES = {"fieldname", "label", "options", "default", "description", "insert_after"}
@@ -226,6 +356,22 @@ def ensure_service_item_fields():
 		frappe.db.updatedb(doctype)
 
 
+def ensure_maintenance_lifecycle_properties():
+	"""Allow only lifecycle-controlled child fields to change after submission."""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	for doctype, fieldname in (
+		("Maintenance Schedule Detail", "custom_return_status"),
+		("Maintenance Schedule Detail", "serial_no"),
+		("Maintenance Schedule Detail", "custom_serial_no"),
+		("Maintenance Schedule Item", "serial_no"),
+		("Maintenance Schedule Item", "custom_serial_no"),
+	):
+		if frappe.get_meta(doctype, cached=False).get_field(fieldname):
+			make_property_setter(doctype, fieldname, "allow_on_submit", 1, "Check")
+		frappe.clear_cache(doctype=doctype)
+
+
 @frappe.whitelist()
 def service_item_query(doctype, txt, searchfield, start, page_len, filters=None):
 	"""Backward-compatible Link query for deployed Maintenance Schedule scripts."""
@@ -270,6 +416,14 @@ def copy_schedule_service_items(doc):
 		source = items_by_name.get(detail.get("item_reference"))
 		if source:
 			detail.custom_service_item = source.get("custom_service_item")
+			detail.custom_return_status = detail.get("custom_return_status") or "Active"
+			detail.serial_no = source.get("serial_no")
+			detail.custom_serial_no = source.get("custom_serial_no")
+			detail.custom_sales_order_item = source.get("custom_sales_order_item")
+			if source.get("custom_sales_invoice"):
+				detail.custom_source_sales_invoice = source.get("custom_sales_invoice")
+			if source.get("custom_sales_invoice_item"):
+				detail.custom_source_sales_invoice_item = source.get("custom_sales_invoice_item")
 
 
 def _validate_service_row(row, parent=None):
@@ -344,7 +498,11 @@ def _copy_visit_service_from_schedule(doc):
 	for purpose in doc.get("purposes") or []:
 		if not purpose.get("maintenance_schedule_detail"):
 			continue
-		fields = ["name", "custom_service_item", "item_code", "item_name", "serial_no", "item_reference"]
+		fields = [
+			"name", "custom_service_item", "item_code", "item_name", "serial_no", "custom_serial_no",
+			"item_reference", "custom_sales_order_item", "custom_source_sales_invoice",
+			"custom_source_sales_invoice_item",
+		]
 		values = frappe.db.get_value(
 			"Maintenance Schedule Detail",
 			{
@@ -362,8 +520,16 @@ def _copy_visit_service_from_schedule(doc):
 				purpose.set("custom_maintained_item", source.item_code)
 			if not purpose.get("custom_maintained_item_name"):
 				purpose.set("custom_maintained_item_name", source.item_name)
-			if not purpose.get("custom_maintained_serial_no") and "\n" not in (source.serial_no or ""):
-				purpose.set("custom_maintained_serial_no", source.serial_no)
+			if not purpose.get("custom_maintained_serial_no"):
+				serial = source.custom_serial_no or source.serial_no
+				if serial and "\n" not in serial:
+					purpose.set("custom_maintained_serial_no", serial)
+			if source.custom_sales_order_item:
+				purpose.set("custom_sales_order_item", source.custom_sales_order_item)
+			if source.custom_source_sales_invoice:
+				purpose.set("custom_source_sales_invoice", source.custom_source_sales_invoice)
+			if source.custom_source_sales_invoice_item:
+				purpose.set("custom_source_sales_invoice_item", source.custom_source_sales_invoice_item)
 			if not purpose.get("custom_schedule_service"):
 				purpose.set("custom_schedule_service", source.name)
 			schedule_item = _sales_order_item_for_schedule_detail(source)
@@ -398,11 +564,13 @@ def _submitted_schedule(source_name):
 
 
 def _eligible_schedule_rows(schedule):
-	item_names = {item.item_name for item in schedule.items}
+	item_rows = {item.name: item for item in schedule.items}
 	return [
 		row
 		for row in schedule.schedules
-		if row.completion_status == "Pending" and row.item_name in item_names
+		if row.completion_status == "Pending"
+		and row.item_reference in item_rows
+		and (not row.item_code or row.item_code == item_rows[row.item_reference].item_code)
 	]
 
 
@@ -417,6 +585,7 @@ def get_pending_visit_rows(source_name):
 			"service_item": _display_service_items(row.custom_service_item),
 			"serial_no": row.serial_no,
 			"scheduled_date": row.scheduled_date,
+			"status": row.get("custom_return_status") or "Active",
 		}
 		for row in _eligible_schedule_rows(schedule)
 	]
@@ -445,6 +614,9 @@ def make_maintenance_visit_multiple(source_name, selected_rows):
 	missing = [name for name in selected_rows if name not in eligible]
 	if missing:
 		frappe.throw(_("These schedule rows are no longer eligible: {0}").format(", ".join(missing)))
+	returned = [row.name for row in eligible.values() if row.name in selected_rows and (row.get("custom_return_status") or "Active") == "Returned"]
+	if returned:
+		frappe.throw(_("Returned items cannot be scheduled for a new Maintenance Visit."))
 
 	from frappe.model.mapper import get_mapped_doc
 
@@ -517,9 +689,13 @@ def make_sales_invoice_from_visit(source_name):
 	frappe.has_permission("Maintenance Visit", "read", source_name, throw=True)
 	frappe.has_permission("Sales Invoice", "create", throw=True)
 	visit = frappe.get_doc("Maintenance Visit", source_name)
-	service_rows = [row for row in visit.purposes if row.custom_service_item]
+	service_rows = []
+	for row in visit.purposes:
+		chargeable = row.get("custom_is_chargeable")
+		if row.custom_service_item and cint(1 if chargeable in (None, "") else chargeable) == 1:
+			service_rows.append(row)
 	if not service_rows:
-		frappe.throw(_("This Maintenance Visit has no configured service rows."))
+		frappe.throw(_("No chargeable service items are available for Sales Invoice creation."))
 
 	purpose_names = [row.name for row in service_rows]
 	existing_rows = frappe.get_all(

@@ -26,6 +26,7 @@ def ensure_optional_transaction_dates():
 
 
 REMARK_CONFIGS = {
+	"Maintenance Schedule": {"fieldname": "custom_remarks", "section": "custom_remarks_section"},
 	"Quotation": {"fieldname": "remark", "section": "custom_remarks_section"},
 	"Sales Order": {"fieldname": "remark", "section": "custom_remarks_section"},
 	"Sales Invoice": {"fieldname": "remarks", "section": "custom_remarks_section"},
@@ -79,6 +80,43 @@ def _ensure_remarks_field(doctype, fieldname, section):
 	make_property_setter(doctype, fieldname, "fieldtype", "Text Editor", "Data")
 	make_property_setter(doctype, fieldname, "label", "Remarks", "Data")
 	make_property_setter(doctype, fieldname, "insert_after", section, "Data")
+	frappe.clear_cache(doctype=doctype)
+	frappe.db.updatedb(doctype)
+
+
+def ensure_maintenance_schedule_remarks_section():
+	"""Provision the standalone Remarks section after Maintenance Schedule.schedules."""
+	doctype = "Maintenance Schedule"
+	fieldname = "custom_remarks_section"
+	definition = {
+		"doctype": "Custom Field",
+		"dt": doctype,
+		"fieldname": fieldname,
+		"fieldtype": "Section Break",
+		"label": "Remarks",
+		"insert_after": "schedules",
+		"collapsible": 0,
+		"module": "Dekure Custom",
+	}
+	meta = frappe.get_meta(doctype, cached=False)
+	field = meta.get_field(fieldname)
+	custom_name = frappe.db.get_value("Custom Field", {"dt": doctype, "fieldname": fieldname}, "name")
+	if not field:
+		if custom_name:
+			custom_field = frappe.get_doc("Custom Field", custom_name)
+			custom_field.update(definition)
+			custom_field.save(ignore_permissions=True, ignore_version=True)
+		else:
+			frappe.get_doc(definition).insert(ignore_permissions=True)
+	else:
+		from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+		for property_name, value, property_type in (
+			("label", "Remarks", "Data"),
+			("insert_after", "schedules", "Data"),
+			("collapsible", 0, "Check"),
+		):
+			make_property_setter(doctype, fieldname, property_name, value, property_type)
 	frappe.clear_cache(doctype=doctype)
 	frappe.db.updatedb(doctype)
 
@@ -214,6 +252,7 @@ def _sync_remarks_field_orders():
 
 def ensure_remarks_customizations():
 	"""Synchronize one Remarks editor per configured DocType without duplicates."""
+	ensure_maintenance_schedule_remarks_section()
 	for doctype, config in REMARK_CONFIGS.items():
 		retained = _get_retained_remarks_field(doctype, config["fieldname"])
 		if not retained:
@@ -226,6 +265,16 @@ def ensure_remarks_customizations():
 		_remove_duplicate_remarks_from_field_order(doctype, retained_fieldname)
 
 	_sync_remarks_field_orders()
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+	for property_name, value, property_type in (
+		("hidden", 0, "Check"),
+		("read_only", 0, "Check"),
+		("reqd", 0, "Check"),
+		("allow_on_submit", 1, "Check"),
+	):
+		make_property_setter(
+			"Maintenance Schedule", "custom_remarks", property_name, value, property_type
+		)
 	for doctype in REMARK_CONFIGS:
 		frappe.clear_cache(doctype=doctype)
 
@@ -237,6 +286,7 @@ def ensure_purchase_order_remarks_field():
 
 def run_after_install():
 	ensure_optional_transaction_dates()
+	from dekure_custom.lead_task import ensure_lead_task_fields
 	from dekure_custom.overrides.lead import ensure_lead_status_editable, ensure_prospect_status_option
 	from dekure_custom.bank_account import ensure_print_bank_account_fields
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
@@ -244,7 +294,7 @@ def run_after_install():
 	from dekure_custom.lead_customer import ensure_existing_customer_source
 	from dekure_custom.lead_customer import ensure_lead_customer_dependency
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
-	from dekure_custom.service_items import ensure_service_item_fields
+	from dekure_custom.service_items import ensure_service_item_fields, ensure_maintenance_lifecycle_properties
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
@@ -254,14 +304,17 @@ def run_after_install():
 	ensure_lead_customer_dependency()
 	ensure_serial_selector_customization()
 	ensure_service_item_fields()
+	ensure_maintenance_lifecycle_properties()
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
 	ensure_print_bank_account_fields(provision_bank_accounts=True)
 	ensure_quotation_id_suffix_field()
+	ensure_lead_task_fields()
 
 
 def run_after_migrate():
 	ensure_optional_transaction_dates()
+	from dekure_custom.lead_task import ensure_lead_task_fields
 	from dekure_custom.overrides.lead import ensure_lead_status_editable, ensure_prospect_status_option
 	from dekure_custom.bank_account import ensure_print_bank_account_fields
 	from dekure_custom.purchase_references import ensure_purchase_reference_fields
@@ -269,7 +322,7 @@ def run_after_migrate():
 	from dekure_custom.lead_customer import ensure_existing_customer_source
 	from dekure_custom.lead_customer import ensure_lead_customer_dependency
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
-	from dekure_custom.service_items import ensure_service_item_fields
+	from dekure_custom.service_items import ensure_service_item_fields, ensure_maintenance_lifecycle_properties
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
 
 	ensure_prospect_status_option()
@@ -279,7 +332,9 @@ def run_after_migrate():
 	ensure_lead_customer_dependency()
 	ensure_serial_selector_customization()
 	ensure_service_item_fields()
+	ensure_maintenance_lifecycle_properties()
 	ensure_remarks_customizations()
 	ensure_purchase_reference_fields()
 	ensure_print_bank_account_fields(provision_bank_accounts=False)
+	ensure_lead_task_fields()
 	ensure_quotation_id_suffix_field()

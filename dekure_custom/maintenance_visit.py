@@ -20,7 +20,9 @@ class DekureMaintenanceVisit(MaintenanceVisit):
 		intentionally skipped for this DocType.
 		"""
 		for purpose in self.get("purposes") or []:
-			serial_values = str(purpose.serial_no or "").splitlines()
+			maintained_item = purpose.get("custom_maintained_item") or purpose.get("item_code")
+			serial_reference = purpose.get("custom_maintained_serial_no") or purpose.get("serial_no")
+			serial_values = str(serial_reference or "").splitlines()
 			for serial_no in filter(None, (value.strip() for value in serial_values)):
 				serial = frappe.db.get_value(
 					"Serial No", serial_no, ["serial_no", "item_code", "customer"]
@@ -29,10 +31,10 @@ class DekureMaintenanceVisit(MaintenanceVisit):
 					frappe.throw(_("Serial No {0} does not exist").format(serial_no))
 
 				serial_name, serial_item, serial_customer = serial
-				if purpose.item_code and serial_item != purpose.item_code:
+				if maintained_item and serial_item != maintained_item:
 					frappe.throw(
 						_("Serial No {0} does not belong to Item {1}").format(
-							serial_name, purpose.item_code
+							serial_name, maintained_item
 						)
 					)
 				if serial_customer and serial_customer != self.customer:
