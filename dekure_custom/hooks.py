@@ -41,6 +41,9 @@ doc_events = {
     "Opportunity": {
         "on_update": "dekure_custom.overrides.lead.update_prospect_opportunity_leads",
     },
+    "Lead": {
+        "before_insert": "dekure_custom.lead_customer.sanitize_existing_customer_links",
+    },
     "*": {
         "on_update": "dekure_custom.notifications.resolve_actionable_notifications",
     },
@@ -178,6 +181,9 @@ page_js = {
 }
 
 override_whitelisted_methods = {
+	"erpnext.crm.doctype.lead.lead.make_opportunity": "dekure_custom.lead_customer.make_opportunity_from_lead",
+	"erpnext.crm.doctype.lead.lead.make_quotation": "dekure_custom.lead_customer.make_quotation_from_lead",
+	"erpnext.crm.doctype.opportunity.opportunity.make_quotation": "dekure_custom.lead_customer.make_quotation_from_opportunity",
 	"erpnext.selling.doctype.sales_order.sales_order.make_maintenance_schedule": "dekure_custom.maintenance_schedule.make_maintenance_schedule_from_sales_order",
 	"erpnext.accounts.doctype.sales_invoice.sales_invoice.make_maintenance_schedule": "dekure_custom.maintenance_schedule.make_maintenance_schedule_from_sales_invoice",
 	"erpnext.stock.doctype.delivery_note.delivery_note.make_sales_invoice": "dekure_custom.serial_traceability.make_sales_invoice_from_delivery_note",

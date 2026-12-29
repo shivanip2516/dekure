@@ -293,6 +293,7 @@ def run_after_install():
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.lead_customer import ensure_existing_customer_source
 	from dekure_custom.lead_customer import ensure_lead_customer_dependency
+	from dekure_custom.lead_customer import ensure_customer_mapping_fields
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
 	from dekure_custom.service_items import ensure_service_item_fields, ensure_maintenance_lifecycle_properties
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
@@ -302,6 +303,7 @@ def run_after_install():
 	ensure_lead_customer_layout()
 	ensure_existing_customer_source()
 	ensure_lead_customer_dependency()
+	ensure_customer_mapping_fields()
 	ensure_serial_selector_customization()
 	ensure_service_item_fields()
 	ensure_maintenance_lifecycle_properties()
@@ -321,6 +323,7 @@ def run_after_migrate():
 	from dekure_custom.lead_customer import ensure_lead_customer_layout
 	from dekure_custom.lead_customer import ensure_existing_customer_source
 	from dekure_custom.lead_customer import ensure_lead_customer_dependency
+	from dekure_custom.lead_customer import ensure_customer_mapping_fields
 	from dekure_custom.maintenance_schedule import ensure_serial_selector_customization
 	from dekure_custom.service_items import ensure_service_item_fields, ensure_maintenance_lifecycle_properties
 	from dekure_custom.quotation_id import ensure_quotation_id_suffix_field
@@ -330,6 +333,7 @@ def run_after_migrate():
 	ensure_lead_customer_layout()
 	ensure_existing_customer_source()
 	ensure_lead_customer_dependency()
+	ensure_customer_mapping_fields()
 	ensure_serial_selector_customization()
 	ensure_service_item_fields()
 	ensure_maintenance_lifecycle_properties()
