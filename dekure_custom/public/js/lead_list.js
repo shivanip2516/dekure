@@ -1,51 +1,48 @@
 (() => {
 	const settings = frappe.listview_settings["Lead"];
 	const original_onload = settings.onload;
+	const activity_field = {
+		fieldname: "last_activity_update",
+		fieldtype: "Small Text",
+		label: "Last Activity Update",
+		parent: "Lead",
+		read_only: 1,
+		hidden: 0,
+		// It is computed by the report endpoint, not a database column.
+		is_virtual: false,
+	};
 
 	settings.onload = function (listview) {
 		original_onload?.call(this, listview);
-		if (listview.view_name !== "Report" || listview.dekure_notes_configured) return;
-		listview.dekure_notes_configured = true;
+		if (listview.view_name !== "Report" || listview.dekure_activity_configured) return;
+		listview.dekure_activity_configured = true;
 		listview.method = "dekure_custom.overrides.report.get_lead_reportview";
 
-		const switch_column = listview.switch_column;
-		listview.switch_column = function (first, second) {
-			if ([first, second].some((column) => column.id === "_lead_notes")) {
-				// A computed column has no SQL field to reorder in saved settings.
-				this.render(true);
-				return;
+		// ReportView's picker reads DocType metadata, while the value itself is
+		// supplied by the custom endpoint. Register only a client-side Lead
+		// docfield so the standard Pick Columns dialog can offer it.
+		frappe.meta.docfield_map.Lead = frappe.meta.docfield_map.Lead || {};
+		frappe.meta.docfield_map.Lead.last_activity_update = activity_field;
+
+		const get_columns_for_picker = listview.get_columns_for_picker;
+		listview.get_columns_for_picker = function () {
+			const columns = get_columns_for_picker.call(this);
+			const lead_columns = columns.Lead || [];
+			if (!lead_columns.some((column) => column.fieldname === activity_field.fieldname)) {
+				lead_columns.push(activity_field);
 			}
-			return switch_column.call(this, first, second);
+			columns.Lead = lead_columns;
+			return columns;
 		};
 
-		// The Report Builder uses its own columns, separate from Lead Details.
-		// Keep the computed value out of SQL fields and saved report settings.
+		// Remove columns created by the previous fixed Notes/Last Activity
+		// implementation. A user-selected `last_activity_update` remains intact.
 		const setup_columns = listview.setup_columns;
 		listview.setup_columns = function () {
+			this.fields = (this.fields || []).filter(
+				(field) => !["_lead_notes", "_last_activity_update"].includes(field[0])
+			);
 			setup_columns.call(this);
-			if (this.group_by || this.columns_map._lead_notes) return;
-
-			const column = {
-				id: "_lead_notes",
-				field: "_lead_notes",
-				name: __("Notes"),
-				content: __("Notes"),
-				width: 350,
-				editable: false,
-				sortable: false,
-				dropdown: false,
-				docfield: {
-					fieldname: "_lead_notes",
-					fieldtype: "Small Text",
-					label: "Notes",
-					parent: "Lead",
-					read_only: 1,
-				},
-				format: (value) =>
-					`<div style="white-space: pre-wrap">${frappe.utils.escape_html(value || "")}</div>`,
-			};
-			this.columns.push(column);
-			this.columns_map[column.id] = column;
 		};
 	};
 })();
