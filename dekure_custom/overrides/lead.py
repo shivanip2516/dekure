@@ -2,6 +2,18 @@ import frappe
 
 
 class DraftQuotationStatusMixin:
+	def set_status(self, update: bool = False, status: str | None = None, update_modified: bool = True):
+		"""Preserve an explicitly selected Dead Lead status.
+
+		ERPNext recalculates Lead.status during validation.  Dead Lead is a
+		manual terminal classification, so an implicit recalculation must not
+		overwrite it.  Passing an explicit status still permits an authorized
+		user or workflow to move the Lead to another valid option.
+		"""
+		if status is None and self.get("status") == "Dead Lead":
+			return self.status
+		return super().set_status(update=update, status=status, update_modified=update_modified)
+
 	def has_opportunity(self):
 		# Preserve the standard direct-Lead rule and its priority in get_status().
 		direct = super().has_opportunity()
@@ -32,11 +44,11 @@ class DraftQuotationStatusMixin:
 
 
 def ensure_prospect_status_option():
-	"""Maintain Prospect placement and append one Other option."""
+	"""Maintain the custom Lead statuses without dropping existing options."""
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 	options = frappe.get_meta("Lead", cached=False).get_field("status").options or ""
-	values = [value for value in options.split("\n") if value not in {"Prospect", "Other"}]
+	values = [value for value in options.split("\n") if value not in {"Prospect", "Dead Lead", "Other"}]
 	if "Replied" in values:
 		position = values.index("Replied") + 1
 	elif "Opportunity" in values:
@@ -44,6 +56,7 @@ def ensure_prospect_status_option():
 	else:
 		position = len(values)
 	values.insert(position, "Prospect")
+	values.append("Dead Lead")
 	values.append("Other")
 	updated_options = "\n".join(values)
 	if updated_options != options:

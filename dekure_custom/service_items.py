@@ -61,6 +61,16 @@ SERVICE_FIELD_CONFIGS = {
 			"module": "Dekure Custom",
 		},
 		{
+			"fieldname": "custom_serial_no",
+			"fieldtype": "Link",
+			"label": "Serial No",
+			"options": "Serial No",
+			"insert_after": "serial_no",
+			"reqd": 0,
+			"read_only": 0,
+			"module": "Dekure Custom",
+		},
+		{
 			"fieldname": "custom_return_status",
 			"fieldtype": "Select",
 			"label": "Maintenance Status",
@@ -87,6 +97,19 @@ SERVICE_FIELD_CONFIGS = {
 			"insert_after": "custom_source_sales_invoice",
 			"hidden": 1,
 			"read_only": 1,
+			"module": "Dekure Custom",
+		},
+		{
+			"fieldname": "custom_remarks",
+			"fieldtype": "Small Text",
+			"label": "Remarks",
+			"insert_after": "custom_source_sales_invoice_item",
+			"reqd": 0,
+			"hidden": 0,
+			"read_only": 0,
+			"allow_on_submit": 1,
+			"in_list_view": 1,
+			"default": "",
 			"module": "Dekure Custom",
 		},
 	],
@@ -362,6 +385,7 @@ def ensure_maintenance_lifecycle_properties():
 
 	for doctype, fieldname in (
 		("Maintenance Schedule Detail", "custom_return_status"),
+		("Maintenance Schedule Detail", "custom_remarks"),
 		("Maintenance Schedule Detail", "serial_no"),
 		("Maintenance Schedule Detail", "custom_serial_no"),
 		("Maintenance Schedule Item", "serial_no"),
@@ -498,11 +522,21 @@ def _copy_visit_service_from_schedule(doc):
 	for purpose in doc.get("purposes") or []:
 		if not purpose.get("maintenance_schedule_detail"):
 			continue
-		fields = [
-			"name", "custom_service_item", "item_code", "item_name", "serial_no", "custom_serial_no",
-			"item_reference", "custom_sales_order_item", "custom_source_sales_invoice",
+		fields = ["name", "item_code", "item_name", "serial_no", "item_reference"]
+		# custom_serial_no was introduced after the standard field.  Older sites
+		# may not have its column until the app migration has run, so never put a
+		# missing custom field in the SQL SELECT.
+		optional_fields = [
+			"custom_service_item",
+			"custom_serial_no",
+			"custom_sales_order_item",
+			"custom_source_sales_invoice",
 			"custom_source_sales_invoice_item",
 		]
+		meta = frappe.get_meta("Maintenance Schedule Detail", cached=False)
+		for fieldname in optional_fields:
+			if meta.has_field(fieldname) and frappe.db.has_column("Maintenance Schedule Detail", fieldname):
+				fields.append(fieldname)
 		values = frappe.db.get_value(
 			"Maintenance Schedule Detail",
 			{
@@ -521,15 +555,15 @@ def _copy_visit_service_from_schedule(doc):
 			if not purpose.get("custom_maintained_item_name"):
 				purpose.set("custom_maintained_item_name", source.item_name)
 			if not purpose.get("custom_maintained_serial_no"):
-				serial = source.custom_serial_no or source.serial_no
+				serial = source.get("custom_serial_no") or source.get("serial_no")
 				if serial and "\n" not in serial:
 					purpose.set("custom_maintained_serial_no", serial)
-			if source.custom_sales_order_item:
-				purpose.set("custom_sales_order_item", source.custom_sales_order_item)
-			if source.custom_source_sales_invoice:
-				purpose.set("custom_source_sales_invoice", source.custom_source_sales_invoice)
-			if source.custom_source_sales_invoice_item:
-				purpose.set("custom_source_sales_invoice_item", source.custom_source_sales_invoice_item)
+			if source.get("custom_sales_order_item"):
+				purpose.set("custom_sales_order_item", source.get("custom_sales_order_item"))
+			if source.get("custom_source_sales_invoice"):
+				purpose.set("custom_source_sales_invoice", source.get("custom_source_sales_invoice"))
+			if source.get("custom_source_sales_invoice_item"):
+				purpose.set("custom_source_sales_invoice_item", source.get("custom_source_sales_invoice_item"))
 			if not purpose.get("custom_schedule_service"):
 				purpose.set("custom_schedule_service", source.name)
 			schedule_item = _sales_order_item_for_schedule_detail(source)

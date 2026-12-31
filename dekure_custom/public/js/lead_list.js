@@ -1,5 +1,14 @@
 (() => {
 	const settings = frappe.listview_settings["Lead"];
+	const original_indicator = settings.get_indicator;
+	settings.get_indicator = function (doc) {
+		if (doc.status === "Dead Lead") {
+			return [__(doc.status), "gray", "status,=," + doc.status];
+		}
+		return original_indicator
+			? original_indicator.call(this, doc)
+			: [__(doc.status), frappe.utils.guess_colour(doc.status), "status,=," + doc.status];
+	};
 	const original_onload = settings.onload;
 	const activity_field = {
 		fieldname: "last_activity_update",
